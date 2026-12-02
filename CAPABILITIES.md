@@ -1,4 +1,4 @@
-# Capabilities (`legends-a2ui v0.1.0`)
+# Capabilities (`legends-a2ui v0.1.1`)
 
 `legends-a2ui` is an offline-first Python 3.11+ standard-library CLI (`dependencies = []`) for A2UI v1.0, v0.9.1, v0.9, and v0.8 engineering.
 

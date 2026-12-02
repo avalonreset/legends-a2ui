@@ -134,6 +134,8 @@ Query schemas and docs offline with `legends-a2ui catalog` and `legends-a2ui doc
 <details>
 <summary><strong>Agent setup (via <code>cto-legends</code>), EDR guardrails, and standalone install</strong></summary>
 
+### Agent setup (via `cto-legends`)
+
 Part of [`cto-legends`](https://github.com/avalonreset/cto-legends). The central router skill is vendored at [skills/cto-legends/SKILL.md](skills/cto-legends/SKILL.md); this module does not register a separate host skill or require an ambient MCP daemon.
 
 Run `cto-legends handoff legends-a2ui` and follow [docs/AGENT-RECIPE.md](docs/AGENT-RECIPE.md).

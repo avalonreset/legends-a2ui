@@ -1,4 +1,4 @@
-# Release Readiness (`legends-a2ui v0.1.0`)
+# Release Readiness (`legends-a2ui v0.1.1`)
 
 ## Runtime & Packaging Compatibility
 
@@ -11,7 +11,7 @@
 
 - **Vendored Upstream Specs:** 28 files from `a2ui-project/a2ui` (`google/A2UI`) commit `92c0ed6eccb499fe22fba49cb8185b058442c56a` (Apache-2.0), SHA-256 verified in `vendor/a2ui-spec/manifest.json`.
 - **Router Skill Provenance:** Byte-exact copy of `skills/cto-legends/SKILL.md` pinned to `avalonreset/cto-legends` commit `cdedca282585c6ade824e4bbcb0910e57eb36851` (`.legends-router-pin`, `docs/router-provenance.json`).
-- **Empire Knowledge Pack:** 9 files verified in `knowledge/a2ui/pack.json` (`legends.knowledge-pack/v1`, `version: "0.1.0"`).
+- **Empire Knowledge Pack:** 9 files verified in `knowledge/a2ui/pack.json` (`legends.knowledge-pack/v1`, `version: "0.1.1"`).
 - **Presentation Assets:** Banner (`banner.png`, `banner.webp`, `preview.png`), `1280x640` social preview (`social-preview.png`), and 7 outlined `r1` SVG cards verified in `assets/manifest.json` with zero PNG/WebP metadata chunks and `font_redistributed: false`.
 
 ## Required Verification Gates
