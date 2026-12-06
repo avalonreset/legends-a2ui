@@ -224,7 +224,20 @@ class TestHermeticEdgeCases(unittest.TestCase):
             encoding="utf-8-sig"
         ).strip()
         self.assertEqual(version_text, __version__)
-        with (root / "pyproject.toml").open("rb") as handle:
+
+    def test_source_pyproject_metadata_agrees_with_package(self) -> None:
+        resolved = resolve_resources()
+        pyproject_path = Path(__file__).resolve().parent.parent / "pyproject.toml"
+        if not pyproject_path.is_file():
+            if resolved.get("source") == "checkout":
+                self.fail(
+                    f"missing pyproject.toml in source checkout: {pyproject_path}"
+                )
+            self.skipTest(
+                "pyproject.toml is not present outside a source checkout; "
+                "installed-wheel version is checked via mirrored VERSION"
+            )
+        with pyproject_path.open("rb") as handle:
             pyproject = tomllib.load(handle)
         self.assertEqual(pyproject["project"]["version"], __version__)
         self.assertEqual(pyproject["project"]["dependencies"], [])
