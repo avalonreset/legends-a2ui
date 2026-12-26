@@ -30,12 +30,16 @@ legends-a2ui scaffold --target lit --output ./src/a2ui --theme neutral --json
 
 ## 2. Recommended Official npm Packages
 
-Verified live against `https://registry.npmjs.org` (2026-11-25):
+Verified live against `https://registry.npmjs.org` (2026-12-24):
 
-- `@a2ui/web_core@^0.16.1` (core `MessageProcessor`, `basicCatalog`, `injectBasicCatalogStyles`, `setMarkdownRenderer`)
-- `@a2ui/markdown-it@^0.2.4` (Markdown renderer plugin for `Text`)
-- `@a2ui/react@^0.16.1` (for `--target react`; supports React 17, 18, 19; requires Node `>=18.0.0`)
-- `@a2ui/lit@^0.16.0` (for `--target lit`)
+- `@a2ui/web_core@^0.19.1` (core `MessageProcessor`, `basicCatalog`, URL policy, `injectBasicCatalogStyles`, `setMarkdownRenderer`)
+- `@a2ui/markdown-it@^0.2.7` (Markdown renderer plugin for `Text`, `dompurify ^3.5.0`)
+- `@a2ui/react@^0.17.3` (for `--target react`; supports React 17, 18, 19; requires Node `>=18.0.0`; Lit-free imports and `data-a2ui-id`)
+- `@a2ui/lit@^0.17.3` (for `--target lit`)
+
+Companion official catalogs:
+- `@a2ui/catalog-foundation@0.1.0` (Lit-free standard Web Components Foundation Catalog, v1)
+- `@a2ui/catalog-mcp@0.3.2` + `@a2ui/sandbox@0.1.1` (A2UI MCP Extension v1.0 `a2ui://` templates and double-iframe sandbox)
 
 ## 3. Critical Host Runtime Patterns
 
@@ -65,8 +69,17 @@ Guard `setMarkdownRenderer(renderMarkdown)` and `injectBasicCatalogStyles()` ins
 
 In `a2uiTheme.css`:
 - Scope overrides under `.legends-a2ui-surface.a2ui-dark` and `.legends-a2ui-surface.a2ui-light` so author-sheet specificity beats `adoptedStyleSheets`.
+- Include `.legends-a2ui-surface a2ui-choicepicker { width: 100%; }` because `@a2ui/web_core >=0.18.0` dropped default `width: 100%` on `<a2ui-choicepicker>`.
 - Flatten double-boxed root cards with `:has(> a2ui-card)` and `:has(> div > a2ui-card)` (`padding: 0; gap: 0;`).
 - Enforce Precision Noir discipline: `#07090b` / `#0c0c0f` dark surfaces, 1px translucent hairlines, tight `2px`/`4px`/`6px` radii, and anodized crimson (`#9e0b1a`, hover `#b30f20`, edge `#c9202f`) reserved for at most one primary button per section.
+
+### `@a2ui/web_core 0.18.0 / 0.19.x` Breaking Runtime Notes
+
+- **`ChoicePicker` width drop (`0.18.0`):** handled automatically by `a2ui-choicepicker { width: 100%; }` in scaffolded `a2uiTheme.css`.
+- **`null` expression literal (`0.19.0`, `a2ui-core 0.10.0`):** `ExpressionParser` now parses `null` as `null`/`None` instead of `""`.
+- **`addCatalog` propagation (`0.19.0`, `a2ui-core 0.10.0`):** `MessageProcessor.addCatalog` propagates to existing compatible surfaces and throws `A2uiCatalogError` on conflicting IDs.
+- **Strict boolean `checks.valid` (`0.18.0`, `a2ui-core 0.9.0`):** `GenericBinder` requires `valid === true` (truthy strings or integers fail).
+- **UAX #31 expression identifiers (`0.18.0`) & `MAX_EXPANDED_NODES = 10,000` (`0.19.0`):** hyphens/dots in expression function/arg names are rejected, and expanded template nodes cap at `10,000` (`MAX_NODES_EXCEEDED`).
 
 ## 4. Auditing Existing Projects for Drift (`doctor --project --live`)
 
@@ -81,6 +94,6 @@ legends-a2ui doctor --project /path/to/web-app --live --json
 ```
 
 What `doctor --project` flags automatically:
-1. Any `@a2ui/react`, `@a2ui/web_core`, `@a2ui/lit`, or `@a2ui/angular` version below `0.16.0` (for example `0.15.0` drift).
+1. Per-package version drift behind current baselines (`@a2ui/web_core <0.19.0`, `@a2ui/react <0.17.0`, `@a2ui/lit <0.17.0`, `@a2ui/angular <0.20.0`, `@a2ui/markdown-it <0.2.7`), plus mixed renderer/core versions where `@a2ui/react` or `@a2ui/lit >=0.17.1` is paired with `@a2ui/web_core <0.19.0`.
 2. Any `.ts`, `.tsx`, `.js`, `.jsx`, or `.md` file referencing the broken 404 URI `https://a2ui.org/specification/v0_9/basic_catalog.json`.
 3. Any residual v0.8 envelope keys (`beginRendering`, `surfaceUpdate`, `dataModelUpdate`) still present in source files.

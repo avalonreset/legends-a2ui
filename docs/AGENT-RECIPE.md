@@ -15,7 +15,7 @@ On-demand agent recipe returned by `cto-legends handoff legends-a2ui`. Do not in
    legends-a2ui doctor --project /path/to/web-app --json
    legends-a2ui doctor --project /path/to/web-app --live --json
    ```
-   `doctor` verifies Python 3.11+, optional Node 18+ and Playwright, SHA-256 hashes of all 28 vendored `a2ui-project/a2ui` spec files, and `knowledge/a2ui/pack.json`. `--project` performs read-only static inspection (never executes configs, skips `.env*`) and flags `@a2ui/*` `<0.16.0` drift, the broken `v0_9/basic_catalog.json` 404 URI, and residual v0.8 keys.
+   `doctor` verifies Python 3.11+, optional Node 18+ and Playwright, SHA-256 hashes of all 31 vendored `a2ui-project/a2ui` spec files (including A2UI MCP Extension v1.0, MCP Catalog v1, and URL Security Policy), and `knowledge/a2ui/pack.json`. `--project` performs read-only static inspection (never executes configs, skips `.env*`) and flags per-package `@a2ui/*` drift (`web_core <0.19.0`, `react`/`lit <0.17.0`, `angular <0.20.0`, `markdown-it <0.2.7`), mixed renderer/core version splits, the broken `v0_9/basic_catalog.json` 404 URI, and residual v0.8 keys. `--live` probes `@a2ui/react`, `@a2ui/web_core`, `@a2ui/lit`, `a2ui-core`, and `a2ui-project/a2ui` `main` HEAD.
 3. Never write user surfaces, HTML previews, scaffolds, or receipts inside the managed `legends-a2ui` module directory.
 
 ## 2. Choose the Matching Workflow (All 11 Subcommands)
@@ -31,8 +31,10 @@ legends-a2ui validate --input reply.md --extract-markdown --version 1.0 --strict
 
 # Custom CWE-400 bounds or warning tolerance
 legends-a2ui validate --input surface.json --strict --allow-warnings \
-  --max-bytes 1048576 --max-components 500 --max-depth 64 --json
+  --max-bytes 1048576 --max-components 500 --max-depth 64 --max-expanded-nodes 10000 --json
 ```
+
+`validate` enforces v1.0 wire schemas (`action` `additionalProperties: false` and `metadata.extensions` UAX #31 keys, `callAgentFunction` rejection of reserved `@`-prefixed functions such as `@index`, `error` `surfaceId`/`functionCallId` XOR), `MAX_EXPANDED_NODES` (`10,000`) template expansion bounds, official A2UI URL Security Policy baseline rules (`media`, `navigation`, `x-a2ui-url-context`, v0.9/v0.9.1 `theme.iconUrl`), and v0.9.1 `List.listStyle` parity.
 
 ### Upgrade Legacy `v0.8` / `v0.9` / `v0.9.1` / Draft `v1.0` Payloads (`normalize`)
 
@@ -114,10 +116,20 @@ legends-a2ui scaffold --target react --output ./src/a2ui --theme precision-noir 
 ```sh
 legends-a2ui catalog --list --version 1.0 --json
 legends-a2ui catalog --component ChoicePicker --version 1.0 --json
+legends-a2ui catalog --component Image --version 1.0 --json
 legends-a2ui catalog --function openUrl --version 1.0 --json
 
 legends-a2ui docs-lookup "Checkable @checks" --version 1.0 --limit 8 --live-locations --json
+legends-a2ui docs-lookup "x-a2ui-url-context" --version 1.0 --limit 5 --json
+legends-a2ui docs-lookup "McpApp a2ui://" --version 1.0 --limit 5 --json
 ```
+
+`catalog` surfaces `x-a2ui-url-context` property annotations and function deprecation metadata (`deprecated`, `x-deprecated-reason`). `docs-lookup` searches vendored v1.0/v0.9.1/v0.9/v0.8 specs, A2UI MCP Extension v1.0, MCP Catalog v1, URL Security Policy, and local `wiki/` runbooks offline.
+
+### Upstream Ecosystem Companion Notes
+
+- **Renderer upgrades (`@a2ui/web_core >=0.19.1`, `@a2ui/react >=0.17.3`, `@a2ui/lit >=0.17.3`, `@a2ui/markdown-it >=0.2.7`):** `@a2ui/web_core 0.18.0+` dropped default `width: 100%` on `<a2ui-choicepicker>` (handled in scaffolded `a2uiTheme.css`), enforces strict boolean `checks.valid === true`, enforces UAX #31 expression identifiers, parses `null` literals in `ExpressionParser` (`0.19.0`), propagates `MessageProcessor.addCatalog` to compatible surfaces, and caps expanded nodes at `MAX_EXPANDED_NODES = 10,000`.
+- **New official upstream catalogs and SDKs:** `@a2ui/catalog-foundation 0.1.0` (Lit-free Web Components Foundation Catalog), `@a2ui/catalog-mcp 0.3.2` + `@a2ui/sandbox 0.1.1` (A2UI MCP Extension v1.0 `a2ui://` templates), `a2ui-core 0.10.0`, `a2ui-agent-sdk 0.15.0`, official Dart CLI `a2ui lint` (`cli-v0.8.0`, optional second-opinion linter), and `a2ui-agent-experimental 0.2.1` (experimental `DecisionBlock` synthesis kernel).
 
 ### Version Check
 

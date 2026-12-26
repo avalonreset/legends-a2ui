@@ -269,7 +269,7 @@ def _normalize_component(
         changes.append("renamed Image.fit scale-down -> scaleDown")
     if ctype == "List" and "listStyle" in comp:
         comp.pop("listStyle", None)
-        changes.append("stripped removed v0.9 List.listStyle")
+        changes.append("stripped v0.9/v0.9.1 List.listStyle (not in v1.0 Basic Catalog)")
     if ctype == "ChoicePicker":
         if "selections" in comp and "value" not in comp:
             comp["value"] = comp.pop("selections")

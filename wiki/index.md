@@ -2,7 +2,7 @@
 
 Offline, source-cited operational runbooks for A2UI v1.0, v0.9.1, v0.9, and v0.8 engineering with `legends-a2ui`.
 
-Every protocol rule, component schema, and catalog URI in this wiki is verified against the 28 upstream files pinned under `vendor/a2ui-spec/` from `a2ui-project/a2ui` commit `92c0ed6eccb499fe22fba49cb8185b058442c56a` (Apache-2.0).
+Every protocol rule, component schema, URL security policy baseline, and catalog URI in this wiki is verified against the 31 upstream files pinned under `vendor/a2ui-spec/` from `a2ui-project/a2ui` commit `dcc9f1820f6daacb2b8cd78ef2aa630c7f517651` (Apache-2.0).
 
 ## Runbooks
 
@@ -26,7 +26,7 @@ All 11 subcommands run offline by default with zero third-party Python pip depen
 | Subcommand | Purpose | Key Flags |
 | :--- | :--- | :--- |
 | `doctor` | Verify Python, optional Node, vendor SHA-256, knowledge pack, and optional project/live drift | `--project <dir>`, `--live`, `--json` |
-| `validate` | Validate JSON, JSONL, or fenced Markdown A2UI payloads offline | `--input <path\|->`, `--extract-markdown`, `--version auto\|1.0\|0.9.1\|0.9\|0.8`, `--strict`, `--allow-warnings`, `--max-bytes`, `--max-components`, `--max-depth`, `--json` |
+| `validate` | Validate JSON, JSONL, or fenced Markdown A2UI payloads offline | `--input <path\|->`, `--extract-markdown`, `--version auto\|1.0\|0.9.1\|0.9\|0.8`, `--strict`, `--allow-warnings`, `--max-bytes`, `--max-components`, `--max-depth`, `--max-expanded-nodes`, `--json` |
 | `normalize` | Deterministically upgrade v0.8/v0.9/v0.9.1/draft v1.0 to strict v1.0 | `--input <path\|->`, `--extract-markdown`, `--target 1.0`, `--format json\|jsonl\|markdown-fence`, `--surface-id <id>`, `--output <path>`, `--apply`, `--confirm-plan <sha>`, `--overwrite`, `--json` |
 | `compose` | Generate strict-validated v1.0 surfaces from 8 curated operator templates | `--list`, `--template <name>`, `--vars <json>`, `--vars-file <path>`, `--surface-id <id>`, `--format json\|jsonl\|markdown-fence`, `--output <path>`, `--apply`, `--confirm-plan <sha>`, `--overwrite`, `--json` |
 | `project` | Project arbitrary structured JSON into a strict v1.0 surface | `--input <path\|->`, `--preset auto\|plan-approval\|health-deck\|data-briefing`, `--title <str>`, `--surface-id <id>`, `--format json\|jsonl\|markdown-fence`, `--output <path>`, `--apply`, `--confirm-plan <sha>`, `--overwrite`, `--json` |

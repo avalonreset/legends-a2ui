@@ -2,7 +2,7 @@
 
 Canonical Catalog URI: `https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json`
 
-All 18 components and 14 built-in functions below are verified directly against `vendor/a2ui-spec/catalogs/basic/v1/catalog.json` (`a2ui-project/a2ui` commit `92c0ed6eccb499fe22fba49cb8185b058442c56a`). Query any component or function offline at any time:
+All 18 components and 14 built-in functions below are verified directly against `vendor/a2ui-spec/catalogs/basic/v1/catalog.json` (`a2ui-project/a2ui` commit `dcc9f1820f6daacb2b8cd78ef2aa630c7f517651`). Query any component or function offline at any time (including `x-a2ui-url-context` property annotations and function deprecation metadata):
 
 ```sh
 legends-a2ui catalog --list --version 1.0
@@ -100,7 +100,7 @@ Rules enforced by `legends-a2ui validate`:
 | `formatCurrency` | `string` | `value`, `currency` | `decimals`, `grouping` | ISO currency formatting |
 | `formatDate` | `string` | `value`, `format` | none | Date/time formatting |
 | `pluralize` | `string` | `value`, `other` | `zero`, `one`, `two`, `few`, `many` | CLDR pluralization |
-| `openUrl` | `void` | `url` | none | `requiresUserActivation: true`; allowlists `https:`/`http:` (no `@` userinfo) and `mailto:` only |
+| `openUrl` | `void` | `url` | none | `requiresUserActivation: true`; `navigation` URL policy allowlists `https:`/`http:` (no `@` userinfo), `mailto:`, and `tel:` |
 | `and` | `boolean` | `values` | none | Logical conjunction |
 | `or` | `boolean` | `values` | none | Logical disjunction |
 | `not` | `boolean` | `value` | none | Logical negation |

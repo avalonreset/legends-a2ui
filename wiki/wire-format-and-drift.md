@@ -1,6 +1,6 @@
 # Wire Format and Version Drift (`v0.8` vs `v0.9` / `v0.9.1` vs `v1.0`)
 
-Verified against vendored `a2ui-project/a2ui` schemas at commit `92c0ed6eccb499fe22fba49cb8185b058442c56a` (`vendor/a2ui-spec/versions.json`, `v1_0/json/*.json`, `v0_9_1/json/*.json`, `v0_9/json/*.json`, `v0_8/json/*.json`).
+Verified against vendored `a2ui-project/a2ui` schemas at commit `dcc9f1820f6daacb2b8cd78ef2aa630c7f517651` (`vendor/a2ui-spec/versions.json`, `v1_0/json/*.json`, `v0_9_1/json/*.json`, `v0_9/json/*.json`, `v0_8/json/*.json`).
 
 Upstream lifecycle (`versions.json`): `v1.0` is **current**, `v0.9.1` and `v0.9` are **previous**, and `v0.8` is **deprecated**. There is **no `v0.10`** release upstream; the specification moved directly from `v0.9.1` to `v1.0`.
 
@@ -12,7 +12,7 @@ Upstream lifecycle (`versions.json`): `v1.0` is **current**, `v0.9.1` and `v0.9`
 | **MIME type** | `application/json+a2ui` | `v0.9`: `application/json+a2ui`; `v0.9.1`: `application/a2ui+json` | `application/a2ui+json` |
 | **Schema filenames** | `server_to_client.json` / `client_to_server.json` | `server_to_client.json` / `client_to_server.json` | `agent_to_renderer.json` / `renderer_to_agent.json` |
 | **Agent -> Renderer messages** | `beginRendering`, `surfaceUpdate`, `dataModelUpdate`, `deleteSurface` | `createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface` | `createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`, `callRendererFunction`, `agentFunctionResponse` |
-| **Renderer -> Agent messages** | `userAction`, `error` | `action`, `error` | `action` (`+userMessage`, `+metadata`), `callAgentFunction`, `rendererFunctionResponse`, `error` (`+functionCallId`) |
+| **Renderer -> Agent messages** | `userAction`, `error` | `action`, `error` | `action` (`+userMessage`, `+catalogId`, `+metadata`, `additionalProperties: false`), `callAgentFunction` (`@call` `^[^@]`), `rendererFunctionResponse`, `error` (`surfaceId` XOR `functionCallId`) |
 | **Canonical Basic `catalogId`** | `https://a2ui.org/specification/v0_8/standard_catalog_definition.json` | `https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json` | `https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json` |
 | **Inline surface creation** | Separate `beginRendering` + `surfaceUpdate` + `dataModelUpdate` | Separate `createSurface` + `updateComponents` + `updateDataModel` | Single `createSurface` can inline `components`, `dataModel`, `metadata`, `sendDataModel` |
 | **`theme` / `styles` on surface create** | `beginRendering.styles` | `createSurface.theme` | **Removed** (strict schema rejects `theme`) |

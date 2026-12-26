@@ -2,12 +2,12 @@
   "schema": "legends.knowledge-pack/v1",
   "id": "a2ui",
   "module": "legends-a2ui",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "entrypoint": "index.md",
   "files": [
     {
       "path": "basic-catalog-reference.md",
-      "sha256": "0e70fe95d05b5970e391f72c2b67c21c66ae689d0be385d11f1ff726d935d9cf"
+      "sha256": "7136e8f233460bb2d9c74c6f38aa5d775473bb877eba12bdb8fcae5f2b9ef393"
     },
     {
       "path": "ecosystem-projection-and-preview.md",
@@ -15,19 +15,19 @@
     },
     {
       "path": "index.md",
-      "sha256": "40e1c4604ed86cbec4c3faefe12d4f3da29706792202a1ccbc59d3b62c322da8"
+      "sha256": "db3e7013099318fcf82ea07adb4f080ea1ff382f06de6ed888ba706bf478430b"
     },
     {
       "path": "react-and-lit-integration.md",
-      "sha256": "2e1320a6cf306bfdd88fcf0231a830e6fd02af2413f3ec660fe946e30bda1601"
+      "sha256": "d2db497e785c5b83ec6e76f75e7bc65a873db2fef819caae94f2d2d61a316563"
     },
     {
       "path": "security-and-validation.md",
-      "sha256": "a681495e03a973d0ba2cf748ae6341113c8c15b73df829a5e1df20ffa15dfecb"
+      "sha256": "6a60c4044cc21843c98c5cee868f3d5bdc85bd6bd4be7becad5dafd2e56add5d"
     },
     {
       "path": "sources.md",
-      "sha256": "6f843b1f557f31b238be4d47b278751799f3cb7121da85c001fd89792f99f15b"
+      "sha256": "6b9e0419d91bc7ad69aedd1ff548440a1b9ffcb837684beb98ccbfb3eac9a70f"
     },
     {
       "path": "streaming-and-actions.md",
@@ -39,7 +39,7 @@
     },
     {
       "path": "wire-format-and-drift.md",
-      "sha256": "10f7ce2ea72ec14702047d3ec2c58adb1fbe6cada58e3644cbedca019bf2e589"
+      "sha256": "60ffbe9e3e3c1437d5283b5ac3e65cb3e48d28817315b89d4573bbc7bcee52e2"
     }
   ],
   "ontology": {

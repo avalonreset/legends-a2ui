@@ -37,10 +37,10 @@ ALL_18_V1_COMPONENTS = [
 
 
 class TestRegistryAndCatalog(unittest.TestCase):
-    def test_vendor_manifest_sha256_all_28_files(self) -> None:
+    def test_vendor_manifest_sha256_all_31_files(self) -> None:
         res = verify_vendor_manifest()
         self.assertTrue(res["verified"], res["errors"])
-        self.assertEqual(res["fileCount"], 28)
+        self.assertEqual(res["fileCount"], 31)
         self.assertEqual(res["commit"], PINNED_UPSTREAM_COMMIT)
         self.assertEqual(res["repo"], "a2ui-project/a2ui")
 

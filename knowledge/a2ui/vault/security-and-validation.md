@@ -2,27 +2,31 @@
 
 A2UI payloads are agent-generated JSON rendered into operator interfaces. `legends-a2ui` enforces fail-closed validation, URL protocol allowlists, DoS bounds, secret-leak refusal, static HTML XSS/CSP hardening, and endpoint safety rules across every subcommand.
 
-## 1. Media URL and `openUrl` Protocol Allowlists
+## 1. Official A2UI URL Security Policy (`media`, `navigation`, `embed`)
 
-Derived from `vendor/a2ui-spec/catalogs/basic/v1/basic_catalog_implementation_guide.md` and enforced in `legends_a2ui/spec_registry.py`, `validator.py`, `preview_html.py`, and scaffolded `a2uiSecurity.ts`:
+Derived from `vendor/a2ui-spec/proposals/url_security_policy.md` and `vendor/a2ui-spec/catalogs/basic/v1/basic_catalog_implementation_guide.md`, and enforced in `legends_a2ui/url_policy.py`, `spec_registry.py`, `validator.py`, `preview_html.py`, and scaffolded `a2uiSecurity.ts`:
 
-### Media URLs (`Image.url`, `Video.url`, `Video.posterUrl`, `AudioPlayer.url`)
+### Media URLs (`x-a2ui-url-context: "media"` on `Image.url`, `Video.url`, `Video.posterUrl`, `AudioPlayer.url`, and v0.9/v0.9.1 `theme.iconUrl`)
 
-1. **Control-character and whitespace smuggling block:** Rejects any character with code point `< 0x20` or `0x7F` (blocking `\t`, `\r`, `\n` smuggling such as `ht\ttps://` or `/\t/host`).
-2. **Scheme-relative and UNC refusal:** Normalizes `\` to `/` and rejects `//host` and `\\host`.
+1. **Control, whitespace, format, and backslash block:** Rejects ASCII C0/DEL (`U+0000..U+001F`, `U+007F`), C1 controls (`U+0080..U+009F`), ASCII spaces, any Unicode `White_Space`, any Unicode format character (`Cf`, including BOM `U+FEFF`), and any backslash (`\`) anywhere in the URL.
+2. **Protocol-relative and host hygiene:** Rejects `//host`, userinfo (`@` in authority), non-ASCII or percent-encoded non-ASCII hosts (require Punycode), malformed or leading-zero ports (except `:0`), shorthand numeric IPv4 (`127.1`), zoned IPv6 literals, and WHATWG forbidden host characters.
 3. **Strict scheme allowlist:** Permits ONLY:
-   - `https://` and `http://` with `//`, a non-empty host containing no whitespace, and no URL userinfo (`@`, rejecting `https://user:pass@host` and `https://a2ui.org@evil.example`).
-   - Safe raster-only `data:image/(png|jpeg|jpg|gif|webp|avif|bmp)`, `data:audio/`, and `data:video/` (blocking `data:image/svg+xml` and `data:text/html`).
-   - Single-slash relative paths (`/assets/img.png`, excluding `/\`).
+   - `https://` and `http://` with valid normalized ASCII hostname, strict 4-part dotted-decimal IPv4, or bracketed RFC 4291 IPv6 literal (without zone ID).
+   - Safe `data:` URLs containing `,` before any `#` whose RFC 9110 `type/subtype` is `image/*` (excluding `image/svg+xml`), `audio/*`, or `video/*` (unless opted in via `allowedMediaDataTypes`).
+   - Single-slash relative paths (`/assets/img.png`) in validator/scaffold checks (or relative paths under `PermissiveUrlSecurityPolicy`).
 4. **Denied schemes:** `javascript:`, `vbscript:`, `file:`, `content:`, `blob:`, `ftp:`, and any other unapproved scheme fail with `UNSAFE_MEDIA_URL`.
 
-### Interactive Links (`openUrl` action function)
+### Interactive Links (`navigation` context: `openUrl` action function)
 
-1. Same control-character, scheme-relative, and URL userinfo (`@`) refusal.
-2. Permits ONLY `https://` (with host, no `@` userinfo), `http://` (with host, no `@` userinfo), and `mailto:` (containing `@`).
-3. Rejects `javascript:`, `data:`, `vbscript:`, `file:`, and relative paths with `UNSAFE_OPEN_URL`.
+1. Same character, protocol-relative, host, port, and `@` userinfo refusal.
+2. Permits ONLY `https://`, `http://`, `mailto:` (containing `@`), and `tel:` (non-empty). Relative URLs are blocked unless explicitly opted in via `allowRelative: ["navigation"]`.
+3. Rejects `javascript:`, `data:`, `vbscript:`, `file:`, and unapproved schemes with `UNSAFE_OPEN_URL`.
 
-Validator checks inspect literal strings, `dataModel`-resolved `@path` pointers (including `ChildList` template relative paths and `updateDataModel` mutations across nested objects and arrays), and `formatString` URL expressions.
+### Host Allowlist Policy & Safe URL Redaction (`legends_a2ui.url_policy`)
+
+`AllowlistUrlSecurityPolicy` adds per-context (`media`, `navigation`, `embed`) host allowlists (exact hosts, `*.domain` wildcards, IPv4, bracketed IPv6, optional `:port`), defaults to HTTPS-only and fail-closed on omitted contexts, supports optional post-check `rewrite` hooks (re-checked against baseline), and `redact_url()` strips userinfo, path, query, fragment, and `data:` payloads for safe `URL_BLOCKED` logging.
+
+Validator checks inspect literal strings, `dataModel`-resolved `@path` pointers (including `ChildList` template relative paths and `updateDataModel` mutations across nested objects and arrays), `formatString` URL expressions, and v0.9/v0.9.1 `createSurface.theme.iconUrl`.
 
 ## 2. CWE-400 Resource, Graph, and Regex Bounds
 
@@ -30,6 +34,7 @@ Every `validate` and `normalize` call bounds untrusted input before deep process
 - **`--max-bytes`** (default `1048576` = 1 MiB): Enforced before JSON parsing (`MAX_BYTES_EXCEEDED`).
 - **`--max-depth`** (default `64`): Checked with a linear bracket/brace pre-scan prior to `json.loads` plus an iterative object depth walk (`MAX_DEPTH_EXCEEDED`), preventing stack exhaustion.
 - **`--max-components`** (default `500`): Caps components per surface (`MAX_COMPONENTS_EXCEEDED`).
+- **`--max-expanded-nodes`** (optional, e.g. `10000` / `DEFAULT_MAX_EXPANDED_NODES`): Opt-in cap on expanded `ChildList` template nodes (`MAX_NODES_EXCEEDED`), aligned with `@a2ui/web_core 0.19.0` and `a2ui-core 0.10.0`.
 - **Iterative cycle detection:** Uses an iterative 3-color DFS over the component reference graph (`COMPONENT_CYCLE`), avoiding Python recursion limits and blocking infinite UI render loops.
 - **Graph integrity:** Enforces `id: "root"`, unique component IDs, valid UAX #31 IDs, non-dangling child/tab/modal refs (`DANGLING_COMPONENT_REF`), orphan warnings (`ORPHAN_COMPONENT`), reserved `Surface` rejection (`RESERVED_COMPONENT_SURFACE`), and `weight` placement only under `Row`/`Column` (`INVALID_WEIGHT_PARENT`).
 - **ReDoS-safe `regex` check rules:** Rejects patterns over 256 characters (`REGEX_TOO_LONG`) or containing nested quantifiers, alternation quantifiers, lookbehinds, or non-portable Unicode property escapes (`UNSAFE_REGEX`).

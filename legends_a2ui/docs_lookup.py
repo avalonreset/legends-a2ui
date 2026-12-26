@@ -93,6 +93,12 @@ def query_catalog(
                 "name": f["name"],
                 "returnType": f["returnType"],
                 "requiredArgs": f["requiredArgs"],
+                **({"deprecated": f["deprecated"]} if "deprecated" in f else {}),
+                **(
+                    {"x-deprecated-reason": f["x-deprecated-reason"]}
+                    if "x-deprecated-reason" in f
+                    else {}
+                ),
             }
             for f in spec["functions"].values()
         ],
@@ -106,7 +112,13 @@ def _file_matches_version(rel_posix: str, version: str) -> bool:
     if rel_posix.startswith("wiki/"):
         return True
     if v == "1.0":
-        return "v1_0/" in rel_posix or "basic/v1/" in rel_posix or rel_posix.endswith("versions.json")
+        return (
+            "v1_0/" in rel_posix
+            or "basic/v1/" in rel_posix
+            or "mcp/v1/" in rel_posix
+            or "proposals/" in rel_posix
+            or rel_posix.endswith("versions.json")
+        )
     if v == "0.9.1":
         return "v0_9_1/" in rel_posix or rel_posix.endswith("versions.json")
     if v == "0.9":
@@ -124,6 +136,8 @@ def _live_locations_for_vendor_file(upstream_path: str) -> dict[str, str]:
         site_url = f"https://a2ui.org/{upstream_path}"
     elif upstream_path == "catalogs/basic/v1/catalog.json":
         site_url = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+    elif upstream_path == "catalogs/mcp/v1/catalog.json":
+        site_url = "https://a2ui.org/specification/v1_0/catalogs/mcp/catalog.json"
     elif upstream_path == "catalogs/basic/v0_9/catalog.json":
         site_url = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
     elif upstream_path == "catalogs/basic/v0_9_1/catalog.json":

@@ -27,7 +27,14 @@ from legends_a2ui.spec_registry import (
     verify_vendor_manifest,
 )
 
-MIN_A2UI_NPM_VERSION = (0, 16, 0)
+MIN_A2UI_NPM_VERSION = (0, 17, 0)
+MIN_A2UI_NPM_VERSIONS: dict[str, tuple[int, int, int]] = {
+    "@a2ui/web_core": (0, 19, 0),
+    "@a2ui/react": (0, 17, 0),
+    "@a2ui/lit": (0, 17, 0),
+    "@a2ui/angular": (0, 20, 0),
+    "@a2ui/markdown-it": (0, 2, 7),
+}
 _SKIP_DIRS = frozenset(
     {
         "node_modules",
@@ -223,14 +230,20 @@ def inspect_project(project_dir: Path) -> dict[str, Any]:
                         if isinstance(name, str) and name.startswith("@a2ui/") and isinstance(spec, str):
                             npm_packages[name] = spec
                             parsed = _parse_semver_prefix(spec)
-                            if (
-                                name in {"@a2ui/react", "@a2ui/web_core", "@a2ui/lit", "@a2ui/angular"}
-                                and parsed
-                                and parsed < MIN_A2UI_NPM_VERSION
-                            ):
+                            floor = MIN_A2UI_NPM_VERSIONS.get(name)
+                            if floor is not None and parsed and parsed < floor:
+                                floor_str = ".".join(str(x) for x in floor)
                                 drift_warnings.append(
-                                    f"Package {name}@{spec} is behind 0.16.0+ (upgrade recommended)."
+                                    f"Package {name}@{spec} is behind {floor_str}+ (upgrade recommended)."
                                 )
+            web_core_ver = _parse_semver_prefix(npm_packages.get("@a2ui/web_core", ""))
+            for renderer_pkg in ("@a2ui/react", "@a2ui/lit"):
+                r_ver = _parse_semver_prefix(npm_packages.get(renderer_pkg, ""))
+                if web_core_ver and r_ver and r_ver >= (0, 17, 1) and web_core_ver < (0, 19, 0):
+                    drift_warnings.append(
+                        f"Mixed renderer/core versions: {renderer_pkg}@{npm_packages[renderer_pkg]} expects @a2ui/web_core >=0.19.0 "
+                        f"(found @a2ui/web_core@{npm_packages['@a2ui/web_core']}); upgrade to prevent duplicate custom-element registrations."
+                    )
         except Exception as exc:
             drift_warnings.append(f"Could not parse package.json: {exc}")
 
@@ -298,16 +311,22 @@ def inspect_project(project_dir: Path) -> dict[str, Any]:
 def probe_live_upstream() -> dict[str, Any]:
     """Query pinned HTTPS allowlist registries for live A2UI ecosystem freshness."""
     npm_react = safe_https_get_json("https://registry.npmjs.org/@a2ui/react")
+    npm_web_core = safe_https_get_json("https://registry.npmjs.org/@a2ui/web_core")
+    npm_lit = safe_https_get_json("https://registry.npmjs.org/@a2ui/lit")
     pypi_core = safe_https_get_json("https://pypi.org/pypi/a2ui-core/json")
     gh_head = safe_https_get_json(
         "https://api.github.com/repos/a2ui-project/a2ui/commits/main"
     )
 
     latest_react = (npm_react.get("dist-tags") or {}).get("latest")
+    latest_web_core = (npm_web_core.get("dist-tags") or {}).get("latest")
+    latest_lit = (npm_lit.get("dist-tags") or {}).get("latest")
     latest_pypi = (pypi_core.get("info") or {}).get("version")
     latest_commit = gh_head.get("sha")
     return {
         "npmA2uiReactLatest": latest_react,
+        "npmA2uiWebCoreLatest": latest_web_core,
+        "npmA2uiLitLatest": latest_lit,
         "pypiA2uiCoreLatest": latest_pypi,
         "upstreamMainCommit": latest_commit,
         "pinnedCommit": PINNED_UPSTREAM_COMMIT,

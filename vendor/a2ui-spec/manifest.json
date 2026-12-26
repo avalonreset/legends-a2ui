@@ -1,15 +1,15 @@
 {
   "schema": "legends.vendor-manifest/v1",
   "repo": "a2ui-project/a2ui",
-  "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+  "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
   "license": "Apache-2.0",
-  "fileCount": 28,
+  "fileCount": 31,
   "files": [
     {
       "localPath": "LICENSE",
       "upstreamPath": "LICENSE",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/LICENSE",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/LICENSE",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 12730,
       "sha256": "8c8b5b632d56c4c1658296963c693db5396772a33caaddb9a22593c4155c437a",
       "license": "Apache-2.0"
@@ -17,8 +17,8 @@
     {
       "localPath": "versions.json",
       "upstreamPath": "specification/versions.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/versions.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/versions.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 794,
       "sha256": "63897fe18965642d9f056093d65e44fc3c0f8fa862103b929670315514e88842",
       "license": "Apache-2.0"
@@ -26,44 +26,44 @@
     {
       "localPath": "v1_0/json/agent_to_renderer.json",
       "upstreamPath": "specification/v1_0/json/agent_to_renderer.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v1_0/json/agent_to_renderer.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
-      "bytes": 8968,
-      "sha256": "2f575f783fdda0e4d175fe5d331661655e4a4901613262322792dae7e823761d",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v1_0/json/agent_to_renderer.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 8820,
+      "sha256": "d15e9233bffd8a73f7e5b043a2b095eb5418d5779364b45db30a2f9ce70c3b61",
       "license": "Apache-2.0"
     },
     {
       "localPath": "v1_0/json/renderer_to_agent.json",
       "upstreamPath": "specification/v1_0/json/renderer_to_agent.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v1_0/json/renderer_to_agent.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
-      "bytes": 5653,
-      "sha256": "58ecde02101f0f37566b5e238dc6ef6af628c3ff312fce0e17ab7670b7215465",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v1_0/json/renderer_to_agent.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 6345,
+      "sha256": "37943270bac2435bf3c571ce88bf22d0905c0e3fd4a4bea7e5a1387759828931",
       "license": "Apache-2.0"
     },
     {
       "localPath": "v1_0/json/common_types.json",
       "upstreamPath": "specification/v1_0/json/common_types.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v1_0/json/common_types.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
-      "bytes": 13111,
-      "sha256": "c4e78305be1de73eecb37f8179ba169730250611703683af291b18135a6430dc",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v1_0/json/common_types.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 13941,
+      "sha256": "a0b7eba6314bc286b7e97164a7c024a81c79f351abb56937074fb65bad515754",
       "license": "Apache-2.0"
     },
     {
       "localPath": "v1_0/json/catalog_definition.json",
       "upstreamPath": "specification/v1_0/json/catalog_definition.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v1_0/json/catalog_definition.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
-      "bytes": 9997,
-      "sha256": "836a48b2deb7ae76c3b68cb4e79c2faa24cba36d4d5396474894796797364d44",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v1_0/json/catalog_definition.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 10340,
+      "sha256": "3c5b18ba73249b8bfbf7c92bfd18f13b88eec367bc3164905ee4d9639ba982cc",
       "license": "Apache-2.0"
     },
     {
       "localPath": "v1_0/json/agent_capabilities.json",
       "upstreamPath": "specification/v1_0/json/agent_capabilities.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v1_0/json/agent_capabilities.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v1_0/json/agent_capabilities.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 1260,
       "sha256": "6a4282dfb26af95a73d960572a31b91c5d5c89d1f9e54cbb8d24c599afcbc3a2",
       "license": "Apache-2.0"
@@ -71,53 +71,53 @@
     {
       "localPath": "v1_0/json/renderer_capabilities.json",
       "upstreamPath": "specification/v1_0/json/renderer_capabilities.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v1_0/json/renderer_capabilities.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
-      "bytes": 1349,
-      "sha256": "3ebd2889764d892df16d034643ecd9e3a3fc02f298fa05577b95d9e287e703de",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v1_0/json/renderer_capabilities.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 1436,
+      "sha256": "2a47c1220216840eef5424b1876ce1341a26d8b0525e5e6f86ee1a3fbcc09921",
       "license": "Apache-2.0"
     },
     {
       "localPath": "catalogs/basic/v1/catalog.json",
       "upstreamPath": "catalogs/basic/v1/catalog.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/catalogs/basic/v1/catalog.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
-      "bytes": 41967,
-      "sha256": "d4ce11f8fff2da8d5fd0b2793db524f6aa7eef541eefb6fe2b71f0efc17cbfa9",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/catalogs/basic/v1/catalog.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 42686,
+      "sha256": "4d625000da803693b778473ccb72c85d5f975a84cab2c175b6117e8d27c123db",
       "license": "Apache-2.0"
     },
     {
       "localPath": "v1_0/docs/a2ui_protocol.md",
       "upstreamPath": "specification/v1_0/docs/a2ui_protocol.md",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v1_0/docs/a2ui_protocol.md",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
-      "bytes": 107848,
-      "sha256": "50ce0de21a807456500aeda94532e85254954b0ab2f8ebafac92ef81266d6bd6",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v1_0/docs/a2ui_protocol.md",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 116482,
+      "sha256": "89e7a472e5118a48ec638520a6fec787bc09d2d354a06585143e05cc91ec1310",
       "license": "Apache-2.0"
     },
     {
       "localPath": "v1_0/docs/evolution_guide.md",
       "upstreamPath": "specification/v1_0/docs/evolution_guide.md",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v1_0/docs/evolution_guide.md",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
-      "bytes": 28877,
-      "sha256": "fb8ad5be1846578a234be189e37b5a22f5fdef0e284a83c3b6f858fec1e40fe2",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v1_0/docs/evolution_guide.md",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 29404,
+      "sha256": "5452e516d96600d85e4d58d4c2cb86eab9f945c1422b9a4acbe0473758aa8011",
       "license": "Apache-2.0"
     },
     {
       "localPath": "v1_0/docs/a2ui_custom_functions.md",
       "upstreamPath": "specification/v1_0/docs/a2ui_custom_functions.md",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v1_0/docs/a2ui_custom_functions.md",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
-      "bytes": 4454,
-      "sha256": "bf5f5dbbdc4f103cfc3e52fa37610ca4218276d70d1258b3d83c0b9bb4594347",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v1_0/docs/a2ui_custom_functions.md",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 4799,
+      "sha256": "b26af4b81a1e87c3dacc8916b3a4bad048971044779fe10a3a4b20720ab01d09",
       "license": "Apache-2.0"
     },
     {
       "localPath": "v1_0/docs/sdks_spec.md",
       "upstreamPath": "specification/v1_0/docs/sdks_spec.md",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v1_0/docs/sdks_spec.md",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v1_0/docs/sdks_spec.md",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 4318,
       "sha256": "0026e8bffe623e4af6e7dedc292f361a3b6ad866516e115512a53f38650b5898",
       "license": "Apache-2.0"
@@ -125,26 +125,26 @@
     {
       "localPath": "v1_0/extensions/a2a/docs/a2ui_extension_specification.md",
       "upstreamPath": "specification/v1_0/extensions/a2a/docs/a2ui_extension_specification.md",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v1_0/extensions/a2a/docs/a2ui_extension_specification.md",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
-      "bytes": 10026,
-      "sha256": "20edcde54f549942d673e988a2c4843f1965df974c1e2ee4db02b036c8fcd13c",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v1_0/extensions/a2a/docs/a2ui_extension_specification.md",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 10028,
+      "sha256": "6733f20eb7054c84e543294d49b9f3c4f71f2e95569710f9e43703cb55a53a8a",
       "license": "Apache-2.0"
     },
     {
       "localPath": "catalogs/basic/v1/basic_catalog_implementation_guide.md",
       "upstreamPath": "catalogs/basic/v1/basic_catalog_implementation_guide.md",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/catalogs/basic/v1/basic_catalog_implementation_guide.md",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
-      "bytes": 26383,
-      "sha256": "2666a30839401e0f72ad34e675f781b79b6911db789c15e7124b6190933b2ddf",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/catalogs/basic/v1/basic_catalog_implementation_guide.md",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 28022,
+      "sha256": "126ab0911ca5e0e8bb766d3f2ddd9b2c1ceb3e98606c98c981a496a8467dac7b",
       "license": "Apache-2.0"
     },
     {
       "localPath": "v0_9_1/json/server_to_client.json",
       "upstreamPath": "specification/v0_9_1/json/server_to_client.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v0_9_1/json/server_to_client.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v0_9_1/json/server_to_client.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 5907,
       "sha256": "8af507228344f5737ae8a7027bc557f7acabfba85be9728e2b0196c35b0fc47d",
       "license": "Apache-2.0"
@@ -152,8 +152,8 @@
     {
       "localPath": "v0_9_1/json/client_to_server.json",
       "upstreamPath": "specification/v0_9_1/json/client_to_server.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v0_9_1/json/client_to_server.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v0_9_1/json/client_to_server.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 3222,
       "sha256": "f7150348ba69d6c7e3d5903b9bec770c2e2c5668d4cbb887d20f455b13f270e6",
       "license": "Apache-2.0"
@@ -161,8 +161,8 @@
     {
       "localPath": "v0_9_1/json/common_types.json",
       "upstreamPath": "specification/v0_9_1/json/common_types.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v0_9_1/json/common_types.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v0_9_1/json/common_types.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 9086,
       "sha256": "a13897d7dbe14c37512c5cbc9b8561782fc3b01e3a6ff114c1f12c82275b5884",
       "license": "Apache-2.0"
@@ -170,8 +170,8 @@
     {
       "localPath": "v0_9_1/docs/evolution_guide.md",
       "upstreamPath": "specification/v0_9_1/docs/evolution_guide.md",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v0_9_1/docs/evolution_guide.md",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v0_9_1/docs/evolution_guide.md",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 2751,
       "sha256": "4219c7688250571cbf10a5695f60c9fca954f62eaa1f593691f39413e7b30cba",
       "license": "Apache-2.0"
@@ -179,17 +179,17 @@
     {
       "localPath": "catalogs/basic/v0_9_1/catalog.json",
       "upstreamPath": "catalogs/basic/v0_9_1/catalog.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/catalogs/basic/v0_9_1/catalog.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
-      "bytes": 46328,
-      "sha256": "8cc94d0a482e67048f9fc989964ca5da56fe42f531d919315a508989fb22e13e",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/catalogs/basic/v0_9_1/catalog.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 46718,
+      "sha256": "7c6316d7d2d859ed399ad465fc5720d407855bfa5228d31219135a20fa9f8a60",
       "license": "Apache-2.0"
     },
     {
       "localPath": "v0_9/json/server_to_client.json",
       "upstreamPath": "specification/v0_9/json/server_to_client.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v0_9/json/server_to_client.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v0_9/json/server_to_client.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 5861,
       "sha256": "f5ae741d7cfc1f710d8854b75f178356e04823dcd579bb948d635d8c5232aff1",
       "license": "Apache-2.0"
@@ -197,8 +197,8 @@
     {
       "localPath": "v0_9/json/client_to_server.json",
       "upstreamPath": "specification/v0_9/json/client_to_server.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v0_9/json/client_to_server.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v0_9/json/client_to_server.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 3209,
       "sha256": "6a45a7850dee0c53253744628d93a6c04b0da92b63b40a1b7e1a9e545261a995",
       "license": "Apache-2.0"
@@ -206,8 +206,8 @@
     {
       "localPath": "v0_9/json/common_types.json",
       "upstreamPath": "specification/v0_9/json/common_types.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v0_9/json/common_types.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v0_9/json/common_types.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 9086,
       "sha256": "a13897d7dbe14c37512c5cbc9b8561782fc3b01e3a6ff114c1f12c82275b5884",
       "license": "Apache-2.0"
@@ -215,8 +215,8 @@
     {
       "localPath": "v0_9/docs/evolution_guide.md",
       "upstreamPath": "specification/v0_9/docs/evolution_guide.md",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v0_9/docs/evolution_guide.md",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v0_9/docs/evolution_guide.md",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 15254,
       "sha256": "9e57a5f1737c3cc866f0243aecc9b599ff5a8a02cc6abda4736370763185be49",
       "license": "Apache-2.0"
@@ -224,17 +224,17 @@
     {
       "localPath": "catalogs/basic/v0_9/catalog.json",
       "upstreamPath": "catalogs/basic/v0_9/catalog.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/catalogs/basic/v0_9/catalog.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
-      "bytes": 46542,
-      "sha256": "fe7539ad92f8fb3393c19f09a59ed77b7954fa182b19e3ce9c76a67179812d7c",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/catalogs/basic/v0_9/catalog.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 46718,
+      "sha256": "7c6316d7d2d859ed399ad465fc5720d407855bfa5228d31219135a20fa9f8a60",
       "license": "Apache-2.0"
     },
     {
       "localPath": "v0_8/json/server_to_client.json",
       "upstreamPath": "specification/v0_8/json/server_to_client.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v0_8/json/server_to_client.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v0_8/json/server_to_client.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 5990,
       "sha256": "77babf290fcbf0a1ba1574dca2a3d17effc5f67ab78a7c68d7690cf0c7f1d43e",
       "license": "Apache-2.0"
@@ -242,8 +242,8 @@
     {
       "localPath": "v0_8/json/client_to_server.json",
       "upstreamPath": "specification/v0_8/json/client_to_server.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v0_8/json/client_to_server.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v0_8/json/client_to_server.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 1547,
       "sha256": "9414d308b52942738b95720cd6b311db0860f0493f34e5c764c5902fbbe64df2",
       "license": "Apache-2.0"
@@ -251,10 +251,37 @@
     {
       "localPath": "v0_8/json/standard_catalog_definition.json",
       "upstreamPath": "specification/v0_8/json/standard_catalog_definition.json",
-      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/92c0ed6eccb499fe22fba49cb8185b058442c56a/specification/v0_8/json/standard_catalog_definition.json",
-      "commit": "92c0ed6eccb499fe22fba49cb8185b058442c56a",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v0_8/json/standard_catalog_definition.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
       "bytes": 23293,
       "sha256": "1639716885e588f9e0d54f4b34304989dd4e6be01e18d8374741f1d2e6a08a2e",
+      "license": "Apache-2.0"
+    },
+    {
+      "localPath": "v1_0/extensions/mcp/docs/a2ui_extension_specification.md",
+      "upstreamPath": "specification/v1_0/extensions/mcp/docs/a2ui_extension_specification.md",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/v1_0/extensions/mcp/docs/a2ui_extension_specification.md",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 81636,
+      "sha256": "2a4427989b6f84f47eb61ee0486cb1eed7c79f7b3f6a95dd7ef1dc501b775a84",
+      "license": "Apache-2.0"
+    },
+    {
+      "localPath": "catalogs/mcp/v1/catalog.json",
+      "upstreamPath": "catalogs/mcp/v1/catalog.json",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/catalogs/mcp/v1/catalog.json",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 11869,
+      "sha256": "49fbff9692c8dc31fc0fded84e0c3cc6e842522133ca84e525e7e6475b81244c",
+      "license": "Apache-2.0"
+    },
+    {
+      "localPath": "proposals/url_security_policy.md",
+      "upstreamPath": "specification/proposals/url_security_policy.md",
+      "rawUrl": "https://raw.githubusercontent.com/a2ui-project/a2ui/dcc9f1820f6daacb2b8cd78ef2aa630c7f517651/specification/proposals/url_security_policy.md",
+      "commit": "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651",
+      "bytes": 25140,
+      "sha256": "f06057d0782da1a09c3800a93b531ea3d3f6475856263d4a89ba07bde1cf69f0",
       "license": "Apache-2.0"
     }
   ]

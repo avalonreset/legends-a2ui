@@ -10,13 +10,20 @@ from urllib.parse import urlsplit
 
 from legends_a2ui.net_safety import ensure_within_base
 from legends_a2ui.resources import get_vendor_dir
+from legends_a2ui.url_policy import (
+    DEFAULT_MAX_DATA_MEDIA_URL_LEN,
+    DEFAULT_MAX_NON_DATA_URL_LEN,
+    VALID_CATALOG_URL_CONTEXTS,
+    check_baseline_url,
+    has_unsafe_url_chars,
+)
 
 CANONICAL_V1_CATALOG_ID = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
 CANONICAL_V09_CATALOG_ID = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
 CANONICAL_V08_CATALOG_ID = "https://a2ui.org/specification/v0_8/standard_catalog_definition.json"
 BROKEN_V09_CATALOG_ID = "https://a2ui.org/specification/v0_9/basic_catalog.json"
 PINNED_UPSTREAM_REPO = "a2ui-project/a2ui"
-PINNED_UPSTREAM_COMMIT = "92c0ed6eccb499fe22fba49cb8185b058442c56a"
+PINNED_UPSTREAM_COMMIT = "dcc9f1820f6daacb2b8cd78ef2aa630c7f517651"
 
 CATALOG_RELATIVE_PATHS = {
     "1.0": "catalogs/basic/v1/catalog.json",
@@ -108,98 +115,53 @@ def sanitize_uax31_id(raw: str) -> str:
 
 
 def validate_media_url(raw_url: str) -> tuple[bool, str | None]:
-    """Validate media URLs per official A2UI Basic Catalog implementation guide."""
+    """Validate media URLs per official A2UI URL Security Policy baseline."""
     if not isinstance(raw_url, str):
         return False, "Media URL must be a string."
-    if len(raw_url) > _MAX_NON_DATA_URL_LEN:
-        if len(raw_url) > _MAX_DATA_MEDIA_URL_LEN:
+    if len(raw_url) > DEFAULT_MAX_NON_DATA_URL_LEN:
+        if len(raw_url) > DEFAULT_MAX_DATA_MEDIA_URL_LEN:
             return (
                 False,
-                f"Media URL exceeds maximum length ({_MAX_DATA_MEDIA_URL_LEN} chars).",
+                f"Media URL exceeds maximum length ({DEFAULT_MAX_DATA_MEDIA_URL_LEN} chars).",
             )
-        if raw_url.lstrip()[:5].lower() != "data:":
+        if raw_url[:5].lower() != "data:":
             return (
                 False,
-                f"Media URL exceeds maximum length ({_MAX_NON_DATA_URL_LEN} chars).",
+                f"Media URL exceeds maximum length ({DEFAULT_MAX_NON_DATA_URL_LEN} chars).",
             )
-    if _URL_CTRL_CHAR_RE.search(raw_url):
-        return False, "Media URL contains disallowed control or whitespace-smuggling characters."
-    trimmed = raw_url.strip()
-    if not trimmed:
-        return False, "Media URL must not be empty."
-
-    if trimmed[:2] in {"//", "/\\", "\\/", "\\\\"}:
-        return False, "Scheme-relative or UNC media URLs (//host or \\\\host) are disallowed."
-    if trimmed.startswith("/") and not trimmed.startswith("/\\"):
-        return True, None
-
-    scheme_match = _URL_SCHEME_RE.match(trimmed)
-    if not scheme_match:
-        return (
-            False,
-            "Media URL must use http:, https:, data:, or a single-slash relative path (/...).",
-        )
-
-    scheme = scheme_match.group(1).lower()
-    rest_pos = scheme_match.end()
-
-    if scheme in {"http", "https"}:
-        if not trimmed.startswith("//", rest_pos):
-            return False, f"{scheme}: media URL must include // and a host."
-        parsed = urlsplit(trimmed)
-        if not parsed.netloc or not parsed.hostname or any(ch.isspace() for ch in parsed.netloc):
-            return False, f"{scheme}: media URL must include a valid non-empty host."
-        if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc:
-            return False, f"{scheme}: media URL must not contain userinfo credentials."
-        return True, None
-
-    if scheme == "data":
-        if _SAFE_DATA_MEDIA_RE.match(trimmed):
-            return True, None
-        return (
-            False,
-            "data: media URLs must declare a safe raster image/ (png, jpeg, jpg, gif, webp, avif, bmp), audio/, or video/ media type.",
-        )
-
-    return False, f"Disallowed media URL scheme: {scheme}:"
+    ok, reason, _info = check_baseline_url(
+        raw_url,
+        "media",
+        require_leading_slash_relative=True,
+        enforce_length_bounds=True,
+    )
+    if not ok:
+        return False, reason
+    return True, None
 
 
 def validate_open_url(raw_url: str) -> tuple[bool, str | None]:
-    """Validate interactive openUrl action targets strictly (https:, http:, mailto: only)."""
+    """Validate interactive openUrl action targets per official A2UI navigation policy."""
     if not isinstance(raw_url, str):
         return False, "openUrl target must be a string."
-    if len(raw_url) > _MAX_NON_DATA_URL_LEN:
-        return False, f"URL exceeds maximum length ({_MAX_NON_DATA_URL_LEN} chars)."
-    if _URL_CTRL_CHAR_RE.search(raw_url):
-        return False, "openUrl target contains disallowed control characters."
-    trimmed = raw_url.strip()
-    if not trimmed:
-        return False, "openUrl target must not be empty."
-
-    if trimmed[:2] in {"//", "/\\", "\\/", "\\\\"}:
-        return False, "Scheme-relative URLs are not allowed in openUrl."
-
-    scheme_match = _URL_SCHEME_RE.match(trimmed)
-    if not scheme_match:
-        return False, "openUrl target must specify https:, http:, or mailto: scheme."
-
-    scheme = scheme_match.group(1).lower()
-    rest_pos = scheme_match.end()
-    if scheme in {"https", "http"}:
-        if not trimmed.startswith("//", rest_pos):
-            return False, f"{scheme}: openUrl target must include // and a host."
-        parsed = urlsplit(trimmed)
-        if not parsed.netloc or not parsed.hostname or any(ch.isspace() for ch in parsed.netloc):
-            return False, f"{scheme}: openUrl target must include a valid host."
-        if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc:
-            return False, f"{scheme}: openUrl target must not contain userinfo credentials."
-        return True, None
-    if scheme == "mailto":
-        rest = trimmed[rest_pos:]
+    if len(raw_url) > DEFAULT_MAX_NON_DATA_URL_LEN:
+        return False, f"URL exceeds maximum length ({DEFAULT_MAX_NON_DATA_URL_LEN} chars)."
+    ok, reason, info = check_baseline_url(
+        raw_url,
+        "navigation",
+        enforce_length_bounds=True,
+    )
+    if not ok:
+        return False, reason
+    if info and info.get("scheme") == "mailto":
+        rest = raw_url[len("mailto:") :]
         if not rest.strip() or "@" not in rest:
             return False, "mailto: openUrl target must include an email address."
-        return True, None
-    return False, f"Disallowed openUrl scheme '{scheme}:' (only https:, http:, mailto: allowed)."
+    if info and info.get("scheme") == "tel":
+        rest = raw_url[len("tel:") :]
+        if not rest.strip():
+            return False, "tel: openUrl target must include a phone number."
+    return True, None
 
 
 def _scan_str_for_secrets(
@@ -521,6 +483,13 @@ def _extract_component_entry(name: str, raw_schema: dict[str, Any]) -> dict[str,
                     summary["ref"] = prop_def["$ref"]
                 if "description" in prop_def:
                     summary["description"] = prop_def["description"]
+                if "x-a2ui-url-context" in prop_def:
+                    url_ctx = prop_def["x-a2ui-url-context"]
+                    if not isinstance(url_ctx, str) or url_ctx not in VALID_CATALOG_URL_CONTEXTS:
+                        raise ValueError(
+                            f"Invalid x-a2ui-url-context {url_ctx!r} on {name}.{prop_name}"
+                        )
+                    summary["x-a2ui-url-context"] = url_ctx
                 if "oneOf" in prop_def:
                     for sub in prop_def["oneOf"]:
                         if isinstance(sub, dict) and "enum" in sub:
@@ -556,7 +525,7 @@ def _extract_function_entry(name: str, raw_schema: dict[str, Any]) -> dict[str, 
                     for k, v in arg_def.items()
                     if k in {"type", "description", "default", "enum", "$ref", "minimum", "maximum"}
                 }
-    return {
+    entry: dict[str, Any] = {
         "name": name,
         "description": raw_schema.get("description", ""),
         "returnType": raw_schema.get("returnType"),
@@ -565,6 +534,11 @@ def _extract_function_entry(name: str, raw_schema: dict[str, Any]) -> dict[str, 
         "requiredArgs": list(args_schema.get("required", [])),
         "args": args_props,
     }
+    if "deprecated" in raw_schema:
+        entry["deprecated"] = bool(raw_schema["deprecated"])
+    if "x-deprecated-reason" in raw_schema and isinstance(raw_schema["x-deprecated-reason"], str):
+        entry["x-deprecated-reason"] = raw_schema["x-deprecated-reason"]
+    return entry
 
 
 def normalize_version_arg(version: str) -> str:
@@ -620,6 +594,24 @@ def load_catalog_spec(version: str = "1.0", vendor_dir: Path | None = None) -> d
                     fn_schema["name"], fn_schema
                 )
 
+    url_context_properties: dict[str, dict[str, str]] = {}
+    for comp_name, comp_info in components.items():
+        for prop_name, prop_meta in comp_info.get("properties", {}).items():
+            url_ctx = prop_meta.get("x-a2ui-url-context")
+            if isinstance(url_ctx, str) and url_ctx != "none":
+                url_context_properties.setdefault(comp_name, {})[prop_name] = url_ctx
+
+    theme_url_contexts: dict[str, str] = {}
+    theme_props = ((raw.get("$defs") or {}).get("theme") or {}).get("properties")
+    if isinstance(theme_props, dict):
+        for tprop, tdef in theme_props.items():
+            if isinstance(tdef, dict) and "x-a2ui-url-context" in tdef:
+                tctx = tdef["x-a2ui-url-context"]
+                if not isinstance(tctx, str) or tctx not in VALID_CATALOG_URL_CONTEXTS:
+                    raise ValueError(f"Invalid x-a2ui-url-context {tctx!r} on theme.{tprop}")
+                if tctx != "none":
+                    theme_url_contexts[tprop] = tctx
+
     result = {
         "version": norm_ver,
         "catalogId": raw.get("catalogId")
@@ -636,6 +628,8 @@ def load_catalog_spec(version: str = "1.0", vendor_dir: Path | None = None) -> d
         "functionCount": len(functions),
         "components": components,
         "functions": functions,
+        "urlContextProperties": url_context_properties,
+        "themeUrlContexts": theme_url_contexts,
     }
     _CATALOG_CACHE[cache_key] = result
     if default_key is not None:

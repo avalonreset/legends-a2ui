@@ -269,7 +269,7 @@ class TestSafetyAndCli(unittest.TestCase):
         doc = json.loads(out)
         self.assertTrue(doc["ok"])
         self.assertTrue(doc["vendorSpec"]["verified"])
-        self.assertEqual(doc["vendorSpec"]["fileCount"], 28)
+        self.assertEqual(doc["vendorSpec"]["fileCount"], 31)
         self.assertTrue(doc["knowledgePack"]["verified"])
 
         # resources

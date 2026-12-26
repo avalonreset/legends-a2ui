@@ -43,7 +43,7 @@ def main() -> int:
     vendor_manifest = Path(info["vendor_manifest"])
     assert vendor_manifest.is_file(), str(vendor_manifest)
     vdata = json.loads(vendor_manifest.read_text(encoding="utf-8"))
-    assert vdata["fileCount"] == 28, vdata.get("fileCount")
+    assert vdata["fileCount"] == 31, vdata.get("fileCount")
     print("resource smoke OK")
     return 0
 

@@ -185,46 +185,75 @@ export function parseA2uiPayload(raw: string, isStreaming = false): A2uiParseRes
 }
 """
 
-_A2UI_SECURITY_TS = """function hasValidAuthority(rest: string): boolean {
+_A2UI_SECURITY_TS = """const UNSAFE_URL_CHAR_RE = /[\\x00-\\x1f\\x7f-\\x9f\\s\\\\\\p{Cf}]/u;
+
+function hasValidAuthority(rest: string): boolean {
   if (!rest.startsWith("//")) return false;
   const afterSlashes = rest.slice(2);
   const cut = afterSlashes.search(/[/?#]/);
   const authority = cut === -1 ? afterSlashes : afterSlashes.slice(0, cut);
-  if (!authority || /\\s/.test(authority) || authority.includes("@")) return false;
+  if (!authority || authority.includes("@")) return false;
+  if (authority.startsWith("[")) {
+    const closeIdx = authority.indexOf("]");
+    if (closeIdx <= 1) return false;
+    const ipv6 = authority.slice(1, closeIdx);
+    if (ipv6.includes("%") || !/^[0-9a-fA-F:.]+$/.test(ipv6)) return false;
+    const tail = authority.slice(closeIdx + 1);
+    if (!tail) return true;
+    if (!tail.startsWith(":")) return false;
+    const portStr = tail.slice(1);
+    if (!/^(?:0|[1-9]\\d{0,4})$/.test(portStr)) return false;
+    return Number(portStr) <= 65535;
+  }
+  const colonIdx = authority.lastIndexOf(":");
+  const hostPart = colonIdx === -1 ? authority : authority.slice(0, colonIdx);
+  if (colonIdx !== -1) {
+    if (hostPart.includes(":")) return false;
+    const portStr = authority.slice(colonIdx + 1);
+    if (!/^(?:0|[1-9]\\d{0,4})$/.test(portStr) || Number(portStr) > 65535) return false;
+  }
+  if (!hostPart || !/^[\\x21-\\x7e]+$/.test(hostPart)) return false;
+  if (/[ #%/:<>?@[\\\\\\]^|]/.test(hostPart)) return false;
+  const trimmedHost = hostPart.endsWith(".") ? hostPart.slice(0, -1) : hostPart;
+  if (!trimmedHost || trimmedHost.split(".").some((lbl) => lbl.length === 0)) return false;
   return true;
 }
 
 export function isSafeMediaUrl(rawUrl: string): boolean {
-  if (typeof rawUrl !== "string") return false;
-  if (/[\\x00-\\x1f\\x7f]/.test(rawUrl)) return false;
-  const trimmed = rawUrl.trim();
-  if (!trimmed) return false;
-  const normalized = trimmed.replace(/\\\\/g, "/");
-  if (normalized.startsWith("//")) return false;
-  if (trimmed.startsWith("/") && !trimmed.startsWith("/\\\\")) return true;
-  const match = /^([a-zA-Z][a-zA-Z0-9+.-]*):(.*)$/.exec(trimmed);
+  if (typeof rawUrl !== "string" || !rawUrl) return false;
+  if (UNSAFE_URL_CHAR_RE.test(rawUrl)) return false;
+  if (rawUrl.startsWith("//")) return false;
+  if (rawUrl.startsWith("/")) return true;
+  const match = /^([a-zA-Z][a-zA-Z0-9+.-]*):(.*)$/.exec(rawUrl);
   if (!match) return false;
   const scheme = match[1]!.toLowerCase();
   const rest = match[2]!;
   if (scheme === "http" || scheme === "https") return hasValidAuthority(rest);
   if (scheme === "data") {
-    return /^data:(?:image\\/(?:png|jpeg|jpg|gif|webp|avif|bmp)|(?:audio|video)\\/[a-z0-9.+-]+)[;,]/i.test(trimmed);
+    const commaIdx = rest.indexOf(",");
+    if (commaIdx === -1) return false;
+    const hashIdx = rest.indexOf("#");
+    if (hashIdx !== -1 && hashIdx < commaIdx) return false;
+    const header = rest.slice(0, commaIdx);
+    const semiIdx = header.indexOf(";");
+    const mediaType = (semiIdx === -1 ? header : header.slice(0, semiIdx)).toLowerCase();
+    if (mediaType === "image/svg+xml") return false;
+    return /^(?:image|audio|video)\\/[!$%&'*+\\-.^_`|~0-9a-z]+$/.test(mediaType);
   }
   return false;
 }
 
 export function isSafeOpenUrl(rawUrl: string): boolean {
-  if (typeof rawUrl !== "string") return false;
-  if (/[\\x00-\\x1f\\x7f]/.test(rawUrl)) return false;
-  const trimmed = rawUrl.trim();
-  const normalized = trimmed.replace(/\\\\/g, "/");
-  if (normalized.startsWith("//")) return false;
-  const match = /^([a-zA-Z][a-zA-Z0-9+.-]*):(.*)$/.exec(trimmed);
+  if (typeof rawUrl !== "string" || !rawUrl) return false;
+  if (UNSAFE_URL_CHAR_RE.test(rawUrl)) return false;
+  if (rawUrl.startsWith("//")) return false;
+  const match = /^([a-zA-Z][a-zA-Z0-9+.-]*):(.*)$/.exec(rawUrl);
   if (!match) return false;
   const scheme = match[1]!.toLowerCase();
   const rest = match[2]!;
   if (scheme === "http" || scheme === "https") return hasValidAuthority(rest);
-  if (scheme === "mailto") return rest.trim().length > 0 && rest.includes("@");
+  if (scheme === "mailto") return rest.length > 0 && rest.includes("@");
+  if (scheme === "tel") return rest.length > 0;
   return false;
 }
 """
@@ -535,6 +564,9 @@ def _theme_css(theme: str) -> str:
   gap: 14px;
   padding: 18px 20px;
 }}
+.legends-a2ui-surface a2ui-choicepicker {{
+  width: 100%;
+}}
 .legends-a2ui-surface:has(> a2ui-card),
 .legends-a2ui-surface:has(> div > a2ui-card) {{
   padding: 0;
@@ -629,14 +661,14 @@ def build_scaffold_files(
         f"# A2UI v1.0 Integration Kit ({target} / {theme})\n\n"
         "Generated offline by `legends-a2ui scaffold`.\n\n"
         "## Recommended npm packages\n\n"
-        "- `@a2ui/web_core@^0.16.1`\n"
-        "- `@a2ui/markdown-it@^0.2.4`\n"
-        + ("- `@a2ui/react@^0.16.1`\n" if target == "react" else "")
-        + ("- `@a2ui/lit@^0.16.0`\n" if target == "lit" else "")
+        "- `@a2ui/web_core@^0.19.1`\n"
+        "- `@a2ui/markdown-it@^0.2.7`\n"
+        + ("- `@a2ui/react@^0.17.3`\n" if target == "react" else "")
+        + ("- `@a2ui/lit@^0.17.3`\n" if target == "lit" else "")
         + "\n## Notes\n\n"
         "- Canonical v1.0 Basic Catalog URI: `https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json`\n"
         "- Canonical v0.9 Basic Catalog URI: `https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json`\n"
-        "- High-specificity Light DOM selectors in `a2uiTheme.css` override `@a2ui/web_core` `adoptedStyleSheets`.\n"
+        "- High-specificity Light DOM selectors in `a2uiTheme.css` override `@a2ui/web_core` `adoptedStyleSheets` and preserve `a2ui-choicepicker { width: 100%; }` under `@a2ui/web_core >=0.18.0`.\n"
     )
 
     files: list[tuple[str, str]] = [

@@ -88,6 +88,13 @@ def _cmd_validate(args: argparse.Namespace) -> int:
             else:
                 print(f"error: {msg}", file=sys.stderr)
             return 2
+    if args.max_expanded_nodes is not None and args.max_expanded_nodes < 1:
+        msg = f"--max-expanded-nodes must be >= 1 (got {args.max_expanded_nodes})."
+        if args.json:
+            _print_json({"ok": False, "error": msg})
+        else:
+            print(f"error: {msg}", file=sys.stderr)
+        return 2
 
     try:
         raw = _read_input_text(args.input, max_bytes=args.max_bytes)
@@ -113,6 +120,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         max_bytes=args.max_bytes,
         max_components=args.max_components,
         max_depth=args.max_depth,
+        max_expanded_nodes=args.max_expanded_nodes,
     )
     if args.json:
         _print_json(res)
@@ -544,6 +552,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_val.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES)
     p_val.add_argument("--max-components", type=int, default=DEFAULT_MAX_COMPONENTS)
     p_val.add_argument("--max-depth", type=int, default=DEFAULT_MAX_DEPTH)
+    p_val.add_argument(
+        "--max-expanded-nodes",
+        type=int,
+        default=None,
+        help="Optional cap on expanded ChildList template nodes (e.g. 10000 for web_core 0.19+ parity).",
+    )
     p_val.add_argument("--json", action="store_true")
     p_val.set_defaults(func=_cmd_validate)
 

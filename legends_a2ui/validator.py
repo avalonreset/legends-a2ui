@@ -28,6 +28,23 @@ from legends_a2ui.spec_registry import (
 )
 
 DEFAULT_MAX_COMPONENTS = 500
+DEFAULT_MAX_EXPANDED_NODES = 10_000
+
+V1_ACTION_KEYS = frozenset(
+    {
+        "name",
+        "userMessage",
+        "surfaceId",
+        "sourceComponentId",
+        "catalogId",
+        "timestamp",
+        "context",
+        "metadata",
+    }
+)
+V1_VALIDATION_ERROR_CODES = frozenset(
+    {"VALIDATION_FAILED", "UNALLOWED_PARENT", "UNALLOWED_CHILD"}
+)
 
 V1_ENVELOPE_KEYS = frozenset(
     {
@@ -1491,6 +1508,7 @@ _PRIORITY_ISSUE_CODES = frozenset(
         "COMPONENT_CYCLE",
         "MAX_DEPTH_EXCEEDED",
         "MAX_COMPONENTS_EXCEEDED",
+        "MAX_NODES_EXCEEDED",
         "MAX_BYTES_EXCEEDED",
         "MAX_MESSAGES_EXCEEDED",
         "MAX_BLOCKS_EXCEEDED",
@@ -1516,6 +1534,128 @@ class _IssueList(list):
         code = item["code"]
         self.code_counts[code] = self.code_counts.get(code, 0) + 1
         super().append(item)
+
+
+def _validate_extensions_metadata(
+    meta_obj: Any,
+    *,
+    block_index: int,
+    path: str,
+    errors: list[dict[str, Any]],
+    unknown_field_code: str = "UNKNOWN_ENVELOPE_FIELD",
+) -> None:
+    """Validate v1.0 metadata object ({extensions?: {uax31Key: any}}, additionalProperties: false)."""
+    if not isinstance(meta_obj, dict):
+        _add_issue(
+            errors,
+            "INVALID_METADATA",
+            block_index,
+            path,
+            "metadata must be a JSON object.",
+        )
+        return
+    extra_meta = set(meta_obj.keys()) - {"extensions"}
+    if extra_meta:
+        _add_issue(
+            errors,
+            unknown_field_code,
+            block_index,
+            path,
+            f"Unexpected metadata properties (additionalProperties: false): {sorted(extra_meta)}.",
+        )
+    if "extensions" in meta_obj:
+        exts = meta_obj["extensions"]
+        if not isinstance(exts, dict):
+            _add_issue(
+                errors,
+                "INVALID_METADATA",
+                block_index,
+                f"{path}.extensions",
+                "metadata.extensions must be an object.",
+            )
+            return
+        for ext_key in exts:
+            if not isinstance(ext_key, str) or not is_valid_uax31_id(ext_key):
+                _add_issue(
+                    errors,
+                    "INVALID_EXTENSION_KEY",
+                    block_index,
+                    f"{path}.extensions.{ext_key}",
+                    f"Extension key '{ext_key}' must be a valid UAX #31 identifier.",
+                )
+
+
+def _count_expanded_nodes(
+    root_id: str,
+    comp_map: dict[str, tuple[str, dict[str, Any], str]],
+    data_model: dict[str, Any],
+    *,
+    version: str,
+    max_expanded_nodes: int,
+    max_segments: int,
+) -> int:
+    """Estimate expanded UI node count across ChildList templates, stopping at max_expanded_nodes + 1."""
+    if root_id not in comp_map:
+        return 0
+    total = 0
+    # Stack entries: (cid, item_ctx, multiplier)
+    stack: list[tuple[str, Any, int]] = [(root_id, None, 1)]
+    while stack:
+        cid, item_ctx, mult = stack.pop()
+        if mult <= 0:
+            continue
+        total += mult
+        if total > max_expanded_nodes:
+            return total
+        entry = comp_map.get(cid)
+        if entry is None:
+            continue
+        _ctype, props, _cpath = entry
+        for ref_key in ("child", "trigger", "content"):
+            ref_id = props.get(ref_key)
+            if isinstance(ref_id, str) and ref_id in comp_map:
+                stack.append((ref_id, item_ctx, mult))
+        tabs = props.get("tabs")
+        if isinstance(tabs, list):
+            for tab in tabs:
+                if isinstance(tab, dict):
+                    tc = tab.get("child")
+                    if isinstance(tc, str) and tc in comp_map:
+                        stack.append((tc, item_ctx, mult))
+        ch = props.get("children")
+        if isinstance(ch, list):
+            for ref_id in ch:
+                if isinstance(ref_id, str) and ref_id in comp_map:
+                    stack.append((ref_id, item_ctx, mult))
+        elif isinstance(ch, dict):
+            if version == "0.8" and isinstance(ch.get("explicitList"), list):
+                for ref_id in ch["explicitList"]:
+                    if isinstance(ref_id, str) and ref_id in comp_map:
+                        stack.append((ref_id, item_ctx, mult))
+            else:
+                tpl_id = None
+                tpl_path = None
+                if version == "0.8" and isinstance(ch.get("template"), dict):
+                    tpl_id = ch["template"].get("componentId")
+                    tpl_path = ch["template"].get("dataBinding") or ch["template"].get("path")
+                elif isinstance(ch.get("componentId"), str) and isinstance(ch.get("path"), str):
+                    tpl_id = ch["componentId"]
+                    tpl_path = ch["path"]
+                if isinstance(tpl_id, str) and tpl_id in comp_map and isinstance(tpl_path, str):
+                    found, resolved = _resolve_pointer_with_context(
+                        data_model, tpl_path, item_ctx, max_segments
+                    )
+                    if found and isinstance(resolved, list) and resolved:
+                        n_items = len(resolved)
+                        if mult * n_items > max_expanded_nodes:
+                            return max_expanded_nodes + 1
+                        # Check whether template subtree has nested relative templates
+                        if any(isinstance(el, (dict, list)) for el in resolved[:4]):
+                            for el in resolved:
+                                stack.append((tpl_id, el, mult))
+                        else:
+                            stack.append((tpl_id, None, mult * n_items))
+    return total
 
 
 def _can_accept_issue(bucket: list[dict[str, Any]], code: str) -> bool:
@@ -2754,6 +2894,7 @@ def _validate_surface_components(
     root_id: str,
     strict: bool,
     max_components: int,
+    max_expanded_nodes: int | None = None,
     block_index: int,
     errors: list[dict[str, Any]],
     warnings: list[dict[str, Any]],
@@ -3158,6 +3299,15 @@ def _validate_surface_components(
                 )
 
             # Unconditional security & dynamic checks (even when @catalogId or createSurface.catalogId overrides catalog)
+            if version == "1.0" and "@metadata" in props:
+                _validate_extensions_metadata(
+                    props["@metadata"],
+                    block_index=block_index,
+                    path=f"{cpath}.@metadata",
+                    errors=errors,
+                    unknown_field_code="INVALID_METADATA",
+                )
+
             acc_key = "@accessibility" if "@accessibility" in props else ("accessibility" if "accessibility" in props else None)
             if acc_key is not None:
                 acc_val = props[acc_key]
@@ -3563,7 +3713,8 @@ def _validate_surface_components(
                 )
 
     # Cycle detection on active component graph (CWE-400)
-    for cycle in _detect_cycles_iterative(adj):
+    cycles = _detect_cycles_iterative(adj)
+    for cycle in cycles:
         _add_issue(
             errors,
             "COMPONENT_CYCLE",
@@ -3571,6 +3722,25 @@ def _validate_surface_components(
             f"surface:{surface_id}",
             f"Cyclic component reference detected: {' -> '.join(cycle)}.",
         )
+
+    # Expanded template node cap (opt-in via max_expanded_nodes, aligned with @a2ui/web_core 0.19.0 & a2ui-core 0.10.0)
+    if max_expanded_nodes is not None and not cycles and root_id in comp_map and data_model:
+        expanded = _count_expanded_nodes(
+            root_id,
+            comp_map,
+            data_model,
+            version=version,
+            max_expanded_nodes=max_expanded_nodes,
+            max_segments=max_segments,
+        )
+        if expanded > max_expanded_nodes:
+            _add_issue(
+                errors,
+                "MAX_NODES_EXCEEDED",
+                block_index,
+                f"surface:{surface_id}",
+                f"Expanded template nodes exceed maximum ({max_expanded_nodes}).",
+            )
 
     # Reachability / orphan detection (ignore placeholders superseded by incremental updates)
     if root_id in comp_map:
@@ -3597,6 +3767,7 @@ def validate_payload(
     max_bytes: int = DEFAULT_MAX_BYTES,
     max_components: int = DEFAULT_MAX_COMPONENTS,
     max_depth: int = DEFAULT_MAX_DEPTH,
+    max_expanded_nodes: int | None = None,
 ) -> dict[str, Any]:
     """Validate raw A2UI payload (JSON, JSONL, or Markdown fences) completely offline."""
     parsed = parse_payload(
@@ -6085,6 +6256,7 @@ def validate_payload(
                 root_id=sroot,
                 strict=strict,
                 max_components=max_components,
+                max_expanded_nodes=max_expanded_nodes,
                 block_index=bidx,
                 errors=flush_errors,
                 warnings=flush_warnings,
@@ -6264,6 +6436,22 @@ def validate_payload(
                             )
                     elif dm_updated_in_cs:
                         _validate_streaming_data_update(sid, "/")
+                elif msg_ver in {"0.9", "0.9.1"}:
+                    theme_obj = body.get("theme")
+                    if isinstance(theme_obj, dict):
+                        theme_url_contexts = load_catalog_spec(msg_ver).get("themeUrlContexts", {})
+                        for tprop, tctx in theme_url_contexts.items():
+                            if tprop in theme_obj and isinstance(theme_obj[tprop], str):
+                                if tctx == "media":
+                                    ok_turl, reason_turl = validate_media_url(theme_obj[tprop])
+                                    if not ok_turl:
+                                        _add_issue(
+                                            errors,
+                                            "UNSAFE_MEDIA_URL",
+                                            bidx,
+                                            f"{mpath}.createSurface.theme.{tprop}",
+                                            reason_turl or f"Unsafe media URL in createSurface.theme.{tprop}.",
+                                        )
 
             elif env_key == "beginRendering":
                 sid = body.get("surfaceId")
@@ -6400,6 +6588,105 @@ def validate_payload(
                 if mutated and isinstance(effective_ptr, str):
                     _validate_streaming_data_update(sid, effective_ptr, popped_idx=popped_idx)
 
+            elif env_key == "action":
+                if msg_ver == "1.0":
+                    extra_act_keys = set(body.keys()) - V1_ACTION_KEYS
+                    if extra_act_keys:
+                        _add_issue(
+                            errors,
+                            "UNKNOWN_ENVELOPE_FIELD",
+                            bidx,
+                            f"{mpath}.action",
+                            f"Unexpected action keys (additionalProperties: false): {sorted(extra_act_keys)}.",
+                        )
+                    for req_str_key in ("name", "surfaceId", "sourceComponentId", "timestamp"):
+                        val_s = body.get(req_str_key)
+                        if req_str_key not in body:
+                            _add_issue(
+                                errors,
+                                "MISSING_ACTION_FIELD",
+                                bidx,
+                                f"{mpath}.action.{req_str_key}",
+                                f"action requires string '{req_str_key}'.",
+                            )
+                        elif not isinstance(val_s, str) or not val_s.strip():
+                            _add_issue(
+                                errors,
+                                "INVALID_ACTION_FIELD",
+                                bidx,
+                                f"{mpath}.action.{req_str_key}",
+                                f"action.{req_str_key} must be a non-empty string.",
+                            )
+                    if "context" not in body:
+                        _add_issue(
+                            errors,
+                            "MISSING_ACTION_FIELD",
+                            bidx,
+                            f"{mpath}.action.context",
+                            "action requires object 'context'.",
+                        )
+                    elif not isinstance(body.get("context"), dict):
+                        _add_issue(
+                            errors,
+                            "INVALID_ACTION_FIELD",
+                            bidx,
+                            f"{mpath}.action.context",
+                            "action.context must be a JSON object.",
+                        )
+                    if "userMessage" in body and not isinstance(body.get("userMessage"), str):
+                        _add_issue(
+                            errors,
+                            "INVALID_ACTION_FIELD",
+                            bidx,
+                            f"{mpath}.action.userMessage",
+                            "action.userMessage must be a string when provided.",
+                        )
+                    if "catalogId" in body:
+                        act_cat = body.get("catalogId")
+                        if not isinstance(act_cat, str) or not act_cat.strip():
+                            _add_issue(
+                                errors,
+                                "INVALID_CATALOG_ID",
+                                bidx,
+                                f"{mpath}.action.catalogId",
+                                "action.catalogId must be a non-empty string when provided.",
+                            )
+                        elif act_cat == BROKEN_V09_CATALOG_ID:
+                            _add_issue(
+                                warnings,
+                                "BROKEN_CATALOG_URI",
+                                bidx,
+                                f"{mpath}.action.catalogId",
+                                f"Catalog URI '{BROKEN_V09_CATALOG_ID}' returns HTTP 404 on a2ui.org; use canonical catalogs/basic/catalog.json.",
+                            )
+                    if "metadata" in body:
+                        _validate_extensions_metadata(
+                            body["metadata"],
+                            block_index=bidx,
+                            path=f"{mpath}.action.metadata",
+                            errors=errors,
+                            unknown_field_code="UNKNOWN_ENVELOPE_FIELD",
+                        )
+                elif msg_ver in {"0.9", "0.9.1"}:
+                    for req_str_key in ("name", "surfaceId", "sourceComponentId", "timestamp"):
+                        val_s = body.get(req_str_key)
+                        if not isinstance(val_s, str) or not val_s.strip():
+                            _add_issue(
+                                errors,
+                                "MISSING_ACTION_FIELD" if req_str_key not in body else "INVALID_ACTION_FIELD",
+                                bidx,
+                                f"{mpath}.action.{req_str_key}",
+                                f"action requires non-empty string '{req_str_key}'.",
+                            )
+                    if "context" in body and not isinstance(body.get("context"), dict):
+                        _add_issue(
+                            errors,
+                            "INVALID_ACTION_FIELD",
+                            bidx,
+                            f"{mpath}.action.context",
+                            "action.context must be a JSON object when provided.",
+                        )
+
             elif env_key in {"callRendererFunction", "callAgentFunction"}:
                 extra_fn_keys = set(body.keys()) - {"surfaceId", "functionCallId", "callFunction"}
                 if extra_fn_keys:
@@ -6455,6 +6742,18 @@ def validate_payload(
                             f"{mpath}.{env_key}.callFunction",
                             f"{env_key}.callFunction requires '@call'.",
                         )
+                    elif env_key == "callAgentFunction":
+                        raw_agent_call = call_fn.get("@call") if "@call" in call_fn else call_fn.get("call")
+                        if not isinstance(raw_agent_call, str) or not raw_agent_call or raw_agent_call.startswith("@"):
+                            _add_issue(
+                                errors,
+                                "RESERVED_AGENT_FUNCTION"
+                                if isinstance(raw_agent_call, str) and raw_agent_call.startswith("@")
+                                else "INVALID_FUNCTION_CALL",
+                                bidx,
+                                f"{mpath}.{env_key}.callFunction.@call",
+                                "callAgentFunction.callFunction.@call must be a non-empty name that does not start with '@'.",
+                            )
                     fn_cat = call_fn.get("catalogId")
                     if env_key == "callRendererFunction":
                         if not isinstance(fn_cat, str) or not fn_cat.strip():
@@ -6689,14 +6988,69 @@ def validate_payload(
                     deleted_surfaces.add(sid)
 
             elif env_key == "error":
-                if msg_ver == "1.0" and "surfaceId" in body and "functionCallId" in body:
-                    _add_issue(
-                        errors,
-                        "EXCLUSIVE_ERROR_TARGET",
-                        bidx,
-                        f"{mpath}.error",
-                        "error.surfaceId and error.functionCallId are mutually exclusive in v1.0.",
-                    )
+                if msg_ver == "1.0":
+                    err_code = body.get("code")
+                    if not isinstance(err_code, str) or not err_code.strip():
+                        _add_issue(
+                            errors,
+                            "INVALID_ERROR_ENVELOPE",
+                            bidx,
+                            f"{mpath}.error.code",
+                            "v1.0 error requires non-empty string 'code'.",
+                        )
+                    err_msg = body.get("message")
+                    if not isinstance(err_msg, str):
+                        _add_issue(
+                            errors,
+                            "INVALID_ERROR_ENVELOPE",
+                            bidx,
+                            f"{mpath}.error.message",
+                            "v1.0 error requires string 'message'.",
+                        )
+                    has_sid = "surfaceId" in body
+                    has_fcid = "functionCallId" in body
+                    if has_sid and has_fcid:
+                        _add_issue(
+                            errors,
+                            "EXCLUSIVE_ERROR_TARGET",
+                            bidx,
+                            f"{mpath}.error",
+                            "error.surfaceId and error.functionCallId are mutually exclusive in v1.0.",
+                        )
+                    elif not has_sid and not has_fcid:
+                        _add_issue(
+                            errors,
+                            "MISSING_ERROR_TARGET",
+                            bidx,
+                            f"{mpath}.error",
+                            "v1.0 error requires exactly one of 'surfaceId' or 'functionCallId'.",
+                        )
+                    if err_code in V1_VALIDATION_ERROR_CODES:
+                        if not isinstance(body.get("surfaceId"), str) or not body["surfaceId"].strip():
+                            _add_issue(
+                                errors,
+                                "INVALID_ERROR_ENVELOPE",
+                                bidx,
+                                f"{mpath}.error.surfaceId",
+                                f"Validation error '{err_code}' requires non-empty string 'surfaceId'.",
+                            )
+                        if not isinstance(body.get("path"), str):
+                            _add_issue(
+                                errors,
+                                "INVALID_ERROR_ENVELOPE",
+                                bidx,
+                                f"{mpath}.error.path",
+                                f"Validation error '{err_code}' requires string 'path'.",
+                            )
+                        extra_verr = set(body.keys()) - {"code", "surfaceId", "path", "message"}
+                        if extra_verr:
+                            _add_issue(
+                                errors,
+                                "UNKNOWN_ENVELOPE_FIELD",
+                                bidx,
+                                f"{mpath}.error",
+                                f"Unexpected keys on validation error '{err_code}': {sorted(extra_verr)}.",
+                            )
 
         # Validate collected component graphs per remaining surface
         for sid in list(surface_component_batches.keys()):
