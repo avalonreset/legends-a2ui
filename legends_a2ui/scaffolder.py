@@ -187,6 +187,37 @@ export function parseA2uiPayload(raw: string, isStreaming = false): A2uiParseRes
 
 _A2UI_SECURITY_TS = """const UNSAFE_URL_CHAR_RE = /[\\x00-\\x1f\\x7f-\\x9f\\s\\\\\\p{Cf}]/u;
 
+function percentDecodeAscii(raw: string): string | null {
+  let out = "";
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i]!;
+    if (ch === "%") {
+      if (i + 2 >= raw.length) return null;
+      const hex = raw.slice(i + 1, i + 3);
+      if (!/^[0-9a-fA-F]{2}$/.test(hex)) return null;
+      const byteVal = parseInt(hex, 16);
+      if (byteVal >= 0x80) return null;
+      out += String.fromCharCode(byteVal);
+      i += 2;
+    } else {
+      const code = raw.charCodeAt(i);
+      if (code >= 0x80) return null;
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function isValidIpv6Literal(ipv6: string): boolean {
+  if (!ipv6 || ipv6.includes("%") || !/^[0-9a-fA-F:.]+$/.test(ipv6)) return false;
+  try {
+    new URL("http://[" + ipv6 + "]/");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function hasValidAuthority(rest: string): boolean {
   if (!rest.startsWith("//")) return false;
   const afterSlashes = rest.slice(2);
@@ -197,7 +228,7 @@ function hasValidAuthority(rest: string): boolean {
     const closeIdx = authority.indexOf("]");
     if (closeIdx <= 1) return false;
     const ipv6 = authority.slice(1, closeIdx);
-    if (ipv6.includes("%") || !/^[0-9a-fA-F:.]+$/.test(ipv6)) return false;
+    if (!isValidIpv6Literal(ipv6)) return false;
     const tail = authority.slice(closeIdx + 1);
     if (!tail) return true;
     if (!tail.startsWith(":")) return false;
@@ -206,16 +237,32 @@ function hasValidAuthority(rest: string): boolean {
     return Number(portStr) <= 65535;
   }
   const colonIdx = authority.lastIndexOf(":");
-  const hostPart = colonIdx === -1 ? authority : authority.slice(0, colonIdx);
+  const rawHost = colonIdx === -1 ? authority : authority.slice(0, colonIdx);
   if (colonIdx !== -1) {
-    if (hostPart.includes(":")) return false;
+    if (rawHost.includes(":")) return false;
     const portStr = authority.slice(colonIdx + 1);
     if (!/^(?:0|[1-9]\\d{0,4})$/.test(portStr) || Number(portStr) > 65535) return false;
   }
-  if (!hostPart || !/^[\\x21-\\x7e]+$/.test(hostPart)) return false;
-  if (/[ #%/:<>?@[\\\\\\]^|]/.test(hostPart)) return false;
-  const trimmedHost = hostPart.endsWith(".") ? hostPart.slice(0, -1) : hostPart;
-  if (!trimmedHost || trimmedHost.split(".").some((lbl) => lbl.length === 0)) return false;
+  if (!rawHost) return false;
+  const decoded = percentDecodeAscii(rawHost);
+  if (decoded === null || !decoded) return false;
+  for (let i = 0; i < decoded.length; i++) {
+    const code = decoded.charCodeAt(i);
+    if (code <= 0x1f || code >= 0x7f) return false;
+  }
+  if (/[ #%/:<>?@[\\\\\\]^|]/.test(decoded)) return false;
+  const lowerHost = decoded.toLowerCase();
+  const trimmedHost = lowerHost.endsWith(".") ? lowerHost.slice(0, -1) : lowerHost;
+  if (!trimmedHost) return false;
+  const labels = trimmedHost.split(".");
+  if (labels.some((lbl) => lbl.length === 0)) return false;
+  const lastLabel = labels[labels.length - 1]!;
+  if (/^(?:\\d+|0[xX][0-9a-fA-F]*)$/.test(lastLabel)) {
+    if (labels.length !== 4) return false;
+    for (const lbl of labels) {
+      if (!/^(?:0|[1-9]\\d{0,2})$/.test(lbl) || Number(lbl) > 255) return false;
+    }
+  }
   return true;
 }
 
@@ -632,7 +679,12 @@ export function runSelfCheck(): void {
     isSafeMediaUrl("javascript:alert(1)") ||
     isSafeMediaUrl("data:image/svg+xml,<svg onload=alert(1)>") ||
     isSafeMediaUrl("https://user:pass@example.com/a.png") ||
+    isSafeMediaUrl("https://127.1/a.png") ||
+    isSafeMediaUrl("https://2130706433/a.png") ||
+    isSafeMediaUrl("https://0x7f.0.0.1/a.png") ||
+    isSafeMediaUrl("https://[:::1]/a.png") ||
     !isSafeMediaUrl("https://example.com/a.png") ||
+    !isSafeMediaUrl("https://%65xample.com/a.png") ||
     !isSafeMediaUrl("data:image/png;base64,iVBOR")
   ) {
     throw new Error("Media URL safety check failed");
@@ -640,7 +692,9 @@ export function runSelfCheck(): void {
   if (
     isSafeOpenUrl("data:text/html,hi") ||
     isSafeOpenUrl("https://a2ui.org@evil.example/phish") ||
-    !isSafeOpenUrl("https://a2ui.org")
+    isSafeOpenUrl("https://example.123/page") ||
+    !isSafeOpenUrl("https://a2ui.org") ||
+    !isSafeOpenUrl("tel:+1-555-0100")
   ) {
     throw new Error("openUrl safety check failed");
   }

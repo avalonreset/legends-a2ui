@@ -472,6 +472,229 @@ class TestStage2Regressions(unittest.TestCase):
         self.assertEqual(live["pypiA2uiCoreLatest"], "0.10.0")
         self.assertTrue(live["specCommitMatchesHead"])
 
+    def test_preview_html_and_scaffolder_url_security_conformance_parity(self) -> None:
+        """Verify both _PREVIEW_JS and scaffolded a2uiSecurity.ts match all 123 upstream baseline URL vectors."""
+        import shutil
+        import subprocess
+        from legends_a2ui.preview_html import _PREVIEW_JS
+        from legends_a2ui.scaffolder import _A2UI_SECURITY_TS
+
+        node_bin = shutil.which("node")
+        if not node_bin:
+            self.skipTest("node binary not available")
+
+        fixture = json.loads(
+            (CONFORMANCE_DIR / "url_security_policy_cases.json").read_text(encoding="utf-8")
+        )
+        # Collect all default permissive baseline media + navigation steps
+        vectors: list[dict] = []
+        for case in fixture["cases"]:
+            if case.get("action") == "url_policy_check":
+                pol = case.get("policy") or {}
+                if (
+                    pol.get("type") == "permissive"
+                    and not pol.get("allowedMediaDataTypes")
+                    and not pol.get("allowRelative")
+                ):
+                    for step in case["steps"]:
+                        if step.get("context") in {"media", "navigation"}:
+                            url = step["url"]
+                            expected = step["expect"] is not None
+                            # Documented intentional narrowing in preview/scaffolder: relative media requires leading '/'
+                            if (
+                                step["context"] == "media"
+                                and expected
+                                and ":" not in url.split("/", 1)[0]
+                                and not url.startswith("/")
+                            ):
+                                expected = False
+                            vectors.append({"name": case["name"], "url": url, "context": step["context"], "expected": expected})
+        self.assertGreaterEqual(len(vectors), 100)
+
+        # Extract JS URL functions from _PREVIEW_JS
+        start = _PREVIEW_JS.index("const UNSAFE_URL_CHAR_RE")
+        end = _PREVIEW_JS.index("function renderSafeMarkdown")
+        preview_block = _PREVIEW_JS[start:end]
+
+        # Strip TS type annotations from _A2UI_SECURITY_TS for direct Node evaluation
+        ts_js = (
+            _A2UI_SECURITY_TS.replace("export function ", "function ")
+            .replace("(raw: string): string | null", "(raw)")
+            .replace("(ipv6: string): boolean", "(ipv6)")
+            .replace("(rest: string): boolean", "(rest)")
+            .replace("(rawUrl: string): boolean", "(rawUrl)")
+            .replace("raw[i]!", "raw[i]")
+            .replace("labels[labels.length - 1]!", "labels[labels.length - 1]")
+            .replace("match[1]!", "match[1]")
+            .replace("match[2]!", "match[2]")
+        )
+
+        harness = (
+            "const vectors = JSON.parse(process.argv[1]);\n"
+            "function checkSuite(label, isSafeMediaUrl, isSafeOpenUrl) {\n"
+            "  const failures = [];\n"
+            "  for (const v of vectors) {\n"
+            "    const got = v.context === 'media' ? isSafeMediaUrl(v.url) : isSafeOpenUrl(v.url);\n"
+            "    if (got !== v.expected) failures.push({label, ...v, got});\n"
+            "  }\n"
+            "  return failures;\n"
+            "}\n"
+            "const previewFns = (() => {\n" + preview_block + "\nreturn {isSafeMediaUrl, isSafeOpenUrl}; })();\n"
+            "const scaffFns = (() => {\n" + ts_js + "\nreturn {isSafeMediaUrl, isSafeOpenUrl}; })();\n"
+            "const fails = [\n"
+            "  ...checkSuite('preview_html', previewFns.isSafeMediaUrl, previewFns.isSafeOpenUrl),\n"
+            "  ...checkSuite('a2uiSecurity', scaffFns.isSafeMediaUrl, scaffFns.isSafeOpenUrl),\n"
+            "];\n"
+            "if (fails.length) { console.error(JSON.stringify(fails.slice(0, 10), null, 2)); process.exit(1); }\n"
+            "console.log(JSON.stringify({checked: vectors.length, failures: 0}));\n"
+        )
+        proc = subprocess.run(
+            [node_bin, "-e", harness, json.dumps(vectors)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, f"Node parity failed:\n{proc.stderr}\n{proc.stdout}")
+
+    def test_max_expanded_nodes_not_bypassed_by_leading_scalars(self) -> None:
+        """Nested ChildList templates with scalar prefix items must still trigger MAX_NODES_EXCEEDED."""
+        payload = [
+            {
+                "version": "1.0",
+                "createSurface": {
+                    "surfaceId": "dos",
+                    "catalogId": CANONICAL_V1_CATALOG_ID,
+                    "dataModel": {
+                        "groups": [
+                            1,
+                            2,
+                            3,
+                            4,
+                            {"sub": list(range(5000))},
+                            {"sub": list(range(5000))},
+                        ]
+                    },
+                    "components": [
+                        {"id": "root", "component": "Column", "children": ["l1", "l1", "l1"]},
+                        {"id": "l1", "component": "Column", "children": {"componentId": "l2", "path": "/groups"}},
+                        {"id": "l2", "component": "Column", "children": {"componentId": "leaf", "path": "sub"}},
+                        {"id": "leaf", "component": "Text", "text": "x"},
+                    ],
+                },
+            }
+        ]
+        report = validate_payload(json.dumps(payload), version="1.0", strict=True, max_expanded_nodes=10000)
+        self.assertFalse(report["ok"])
+        codes = {e["code"] for e in report["errors"]}
+        self.assertIn("MAX_NODES_EXCEEDED", codes)
+
+    def test_v1_system_function_metadata_error_target_and_v09_theme_checks(self) -> None:
+        """Enforce v1.0 @-prefixed FunctionCall, createSurface.metadata, generic error targets, and v0.9 theme types."""
+        bad_sys_fn = [
+            {
+                "version": "1.0",
+                "createSurface": {
+                    "surfaceId": "s1",
+                    "catalogId": CANONICAL_V1_CATALOG_ID,
+                    "components": [
+                        {
+                            "id": "root",
+                            "component": "Text",
+                            "text": {"@call": "@bogus", "catalogId": "https://example.com/custom.json", "args": {}},
+                        }
+                    ],
+                },
+            }
+        ]
+        rep1 = validate_payload(json.dumps(bad_sys_fn), version="1.0", strict=True)
+        self.assertFalse(rep1["ok"])
+        self.assertIn("INVALID_FUNCTION_CALL", {e["code"] for e in rep1["errors"]})
+
+        bad_index_fn = [
+            {
+                "version": "1.0",
+                "createSurface": {
+                    "surfaceId": "s1",
+                    "catalogId": CANONICAL_V1_CATALOG_ID,
+                    "components": [
+                        {
+                            "id": "root",
+                            "component": "Text",
+                            "text": {"@call": "@index", "catalogId": CANONICAL_V1_CATALOG_ID, "args": {"bogus": 1}},
+                        }
+                    ],
+                },
+            }
+        ]
+        rep2 = validate_payload(json.dumps(bad_index_fn), version="1.0", strict=True)
+        self.assertFalse(rep2["ok"])
+        self.assertIn("INVALID_FUNCTION_CALL", {e["code"] for e in rep2["errors"]})
+        self.assertIn("INVALID_FUNCTION_ARGS", {e["code"] for e in rep2["errors"]})
+
+        bad_cs_meta = [
+            {
+                "version": "1.0",
+                "createSurface": {
+                    "surfaceId": "s1",
+                    "catalogId": CANONICAL_V1_CATALOG_ID,
+                    "metadata": {"bogus": 123, "extensions": {"bad-uax-key": 1}},
+                    "components": [{"id": "root", "component": "Text", "text": "ok"}],
+                },
+            }
+        ]
+        rep3 = validate_payload(json.dumps(bad_cs_meta), version="1.0", strict=True)
+        self.assertFalse(rep3["ok"])
+
+        bad_err_target = [
+            {"version": "1.0", "error": {"code": "CUSTOM_ERR", "message": "bad", "surfaceId": 123}},
+            {"version": "1.0", "error": {"code": "CUSTOM_ERR", "message": "bad", "functionCallId": "   "}},
+        ]
+        rep4 = validate_payload(json.dumps(bad_err_target), version="1.0", strict=True)
+        self.assertFalse(rep4["ok"])
+        self.assertIn("INVALID_ERROR_ENVELOPE", {e["code"] for e in rep4["errors"]})
+
+        bad_v09_theme = [
+            {
+                "version": "0.9",
+                "createSurface": {
+                    "surfaceId": "s1",
+                    "catalogId": CANONICAL_V09_CATALOG_ID,
+                    "theme": "not-an-object",
+                },
+            },
+            {
+                "version": "0.9",
+                "updateComponents": {
+                    "surfaceId": "s1",
+                    "components": [{"id": "root", "component": "Text", "text": "ok"}],
+                },
+            },
+        ]
+        rep5 = validate_payload(json.dumps(bad_v09_theme), version="0.9", strict=True)
+        self.assertFalse(rep5["ok"])
+        self.assertIn("INVALID_THEME", {e["code"] for e in rep5["errors"]})
+
+        bad_v09_icon = [
+            {
+                "version": "0.9",
+                "createSurface": {
+                    "surfaceId": "s1",
+                    "catalogId": CANONICAL_V09_CATALOG_ID,
+                    "theme": {"iconUrl": 123},
+                },
+            },
+            {
+                "version": "0.9",
+                "updateComponents": {
+                    "surfaceId": "s1",
+                    "components": [{"id": "root", "component": "Text", "text": "ok"}],
+                },
+            },
+        ]
+        rep6 = validate_payload(json.dumps(bad_v09_icon), version="0.9", strict=True)
+        self.assertFalse(rep6["ok"])
+        self.assertIn("UNSAFE_MEDIA_URL", {e["code"] for e in rep6["errors"]})
+
 
 if __name__ == "__main__":
     unittest.main()

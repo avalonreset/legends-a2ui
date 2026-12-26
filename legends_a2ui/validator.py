@@ -1649,12 +1649,13 @@ def _count_expanded_nodes(
                         n_items = len(resolved)
                         if mult * n_items > max_expanded_nodes:
                             return max_expanded_nodes + 1
-                        # Check whether template subtree has nested relative templates
-                        if any(isinstance(el, (dict, list)) for el in resolved[:4]):
-                            for el in resolved:
-                                stack.append((tpl_id, el, mult))
-                        else:
-                            stack.append((tpl_id, None, mult * n_items))
+                        # Partition containers vs scalars so late container items cannot bypass nested expansion counting
+                        containers = [el for el in resolved if isinstance(el, (dict, list))]
+                        scalar_count = n_items - len(containers)
+                        if scalar_count > 0:
+                            stack.append((tpl_id, None, mult * scalar_count))
+                        for el in containers:
+                            stack.append((tpl_id, el, mult))
     return total
 
 
@@ -1759,6 +1760,35 @@ def _validate_fn_call_body(
             errors, "INVALID_FUNCTION_CALL", block_index, path, "FunctionCall name must be a non-empty string."
         )
         return
+    if version == "1.0" and fn_name.startswith("@"):
+        if fn_name != "@index":
+            _add_issue(
+                errors,
+                "INVALID_FUNCTION_CALL",
+                block_index,
+                path,
+                f"Unknown v1.0 system function '{fn_name}'; only '@index' may start with '@'.",
+            )
+            return
+        if "catalogId" in call_val:
+            _add_issue(
+                errors,
+                "INVALID_FUNCTION_CALL",
+                block_index,
+                f"{path}.catalogId",
+                "System function '@index' must not specify 'catalogId'.",
+            )
+        idx_args = call_val.get("args")
+        if isinstance(idx_args, dict):
+            extra_idx = set(idx_args.keys()) - {"offset"}
+            if extra_idx:
+                _add_issue(
+                    errors,
+                    "INVALID_FUNCTION_ARGS",
+                    block_index,
+                    f"{path}.args",
+                    f"System function '@index' only permits optional 'offset' arg, got: {sorted(extra_idx)}.",
+                )
     raw_fn_cat: Any = None
     if "catalogId" in call_val:
         raw_fn_cat = call_val.get("catalogId")
@@ -6407,6 +6437,14 @@ def validate_payload(
                             f"{mpath}.createSurface",
                             f"Unexpected createSurface keys: {sorted(unknown_cs)}.",
                         )
+                    if "metadata" in body:
+                        _validate_extensions_metadata(
+                            body["metadata"],
+                            block_index=bidx,
+                            path=f"{mpath}.createSurface.metadata",
+                            errors=errors,
+                            unknown_field_code="INVALID_METADATA",
+                        )
                     dm_updated_in_cs = False
                     if "dataModel" in body:
                         if isinstance(body["dataModel"], dict):
@@ -6437,21 +6475,38 @@ def validate_payload(
                     elif dm_updated_in_cs:
                         _validate_streaming_data_update(sid, "/")
                 elif msg_ver in {"0.9", "0.9.1"}:
-                    theme_obj = body.get("theme")
-                    if isinstance(theme_obj, dict):
-                        theme_url_contexts = load_catalog_spec(msg_ver).get("themeUrlContexts", {})
-                        for tprop, tctx in theme_url_contexts.items():
-                            if tprop in theme_obj and isinstance(theme_obj[tprop], str):
-                                if tctx == "media":
-                                    ok_turl, reason_turl = validate_media_url(theme_obj[tprop])
-                                    if not ok_turl:
+                    if "theme" in body:
+                        theme_obj = body.get("theme")
+                        if not isinstance(theme_obj, dict):
+                            _add_issue(
+                                errors,
+                                "INVALID_THEME",
+                                bidx,
+                                f"{mpath}.createSurface.theme",
+                                "createSurface.theme must be a JSON object when provided.",
+                            )
+                        else:
+                            theme_url_contexts = load_catalog_spec(msg_ver).get("themeUrlContexts", {})
+                            for tprop, tctx in theme_url_contexts.items():
+                                if tprop in theme_obj:
+                                    if not isinstance(theme_obj[tprop], str):
                                         _add_issue(
                                             errors,
-                                            "UNSAFE_MEDIA_URL",
+                                            "UNSAFE_MEDIA_URL" if tctx == "media" else "INVALID_THEME",
                                             bidx,
                                             f"{mpath}.createSurface.theme.{tprop}",
-                                            reason_turl or f"Unsafe media URL in createSurface.theme.{tprop}.",
+                                            f"createSurface.theme.{tprop} must be a string URL.",
                                         )
+                                    elif tctx == "media":
+                                        ok_turl, reason_turl = validate_media_url(theme_obj[tprop])
+                                        if not ok_turl:
+                                            _add_issue(
+                                                errors,
+                                                "UNSAFE_MEDIA_URL",
+                                                bidx,
+                                                f"{mpath}.createSurface.theme.{tprop}",
+                                                reason_turl or f"Unsafe media URL in createSurface.theme.{tprop}.",
+                                            )
 
             elif env_key == "beginRendering":
                 sid = body.get("surfaceId")
@@ -7025,6 +7080,24 @@ def validate_payload(
                             f"{mpath}.error",
                             "v1.0 error requires exactly one of 'surfaceId' or 'functionCallId'.",
                         )
+                    elif has_sid and err_code not in V1_VALIDATION_ERROR_CODES:
+                        if not isinstance(body.get("surfaceId"), str) or not body["surfaceId"].strip():
+                            _add_issue(
+                                errors,
+                                "INVALID_ERROR_ENVELOPE",
+                                bidx,
+                                f"{mpath}.error.surfaceId",
+                                "v1.0 error 'surfaceId' must be a non-empty string.",
+                            )
+                    elif has_fcid:
+                        if not isinstance(body.get("functionCallId"), str) or not body["functionCallId"].strip():
+                            _add_issue(
+                                errors,
+                                "INVALID_ERROR_ENVELOPE",
+                                bidx,
+                                f"{mpath}.error.functionCallId",
+                                "v1.0 error 'functionCallId' must be a non-empty string.",
+                            )
                     if err_code in V1_VALIDATION_ERROR_CODES:
                         if not isinstance(body.get("surfaceId"), str) or not body["surfaceId"].strip():
                             _add_issue(

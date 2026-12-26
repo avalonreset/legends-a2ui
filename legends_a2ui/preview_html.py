@@ -464,44 +464,122 @@ _PREVIEW_JS = r"""
       .replace(/'/g, "&#39;");
   }
 
+  const UNSAFE_URL_CHAR_RE = /[\x00-\x1f\x7f-\x9f\s\\\p{Cf}]/u;
+
+  function percentDecodeAscii(raw) {
+    let out = "";
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (ch === "%") {
+        if (i + 2 >= raw.length) return null;
+        const hex = raw.slice(i + 1, i + 3);
+        if (!/^[0-9a-fA-F]{2}$/.test(hex)) return null;
+        const byteVal = parseInt(hex, 16);
+        if (byteVal >= 0x80) return null;
+        out += String.fromCharCode(byteVal);
+        i += 2;
+      } else {
+        const code = raw.charCodeAt(i);
+        if (code >= 0x80) return null;
+        out += ch;
+      }
+    }
+    return out;
+  }
+
+  function isValidIpv6Literal(ipv6) {
+    if (!ipv6 || ipv6.includes("%") || !/^[0-9a-fA-F:.]+$/.test(ipv6)) return false;
+    try {
+      new URL("http://[" + ipv6 + "]/");
+      return true;
+    } catch (_err) {
+      return false;
+    }
+  }
+
   function hasValidAuthority(rest) {
     if (!rest.startsWith("//")) return false;
     const afterSlashes = rest.slice(2);
     const cut = afterSlashes.search(/[/?#]/);
     const authority = cut === -1 ? afterSlashes : afterSlashes.slice(0, cut);
-    if (!authority || /\s/.test(authority) || authority.includes("@")) return false;
+    if (!authority || authority.includes("@")) return false;
+    if (authority.startsWith("[")) {
+      const closeIdx = authority.indexOf("]");
+      if (closeIdx <= 1) return false;
+      const ipv6 = authority.slice(1, closeIdx);
+      if (!isValidIpv6Literal(ipv6)) return false;
+      const tail = authority.slice(closeIdx + 1);
+      if (!tail) return true;
+      if (!tail.startsWith(":")) return false;
+      const portStr = tail.slice(1);
+      if (!/^(?:0|[1-9]\d{0,4})$/.test(portStr)) return false;
+      return Number(portStr) <= 65535;
+    }
+    const colonIdx = authority.lastIndexOf(":");
+    const rawHost = colonIdx === -1 ? authority : authority.slice(0, colonIdx);
+    if (colonIdx !== -1) {
+      if (rawHost.includes(":")) return false;
+      const portStr = authority.slice(colonIdx + 1);
+      if (!/^(?:0|[1-9]\d{0,4})$/.test(portStr) || Number(portStr) > 65535) return false;
+    }
+    if (!rawHost) return false;
+    const decoded = percentDecodeAscii(rawHost);
+    if (decoded === null || !decoded) return false;
+    for (let i = 0; i < decoded.length; i++) {
+      const code = decoded.charCodeAt(i);
+      if (code <= 0x1f || code >= 0x7f) return false;
+    }
+    if (/[ #%/:<>?@[\\\]^|]/.test(decoded)) return false;
+    const lowerHost = decoded.toLowerCase();
+    const trimmedHost = lowerHost.endsWith(".") ? lowerHost.slice(0, -1) : lowerHost;
+    if (!trimmedHost) return false;
+    const labels = trimmedHost.split(".");
+    if (labels.some((lbl) => lbl.length === 0)) return false;
+    const lastLabel = labels[labels.length - 1];
+    if (/^(?:\d+|0[xX][0-9a-fA-F]*)$/.test(lastLabel)) {
+      if (labels.length !== 4) return false;
+      for (const lbl of labels) {
+        if (!/^(?:0|[1-9]\d{0,2})$/.test(lbl) || Number(lbl) > 255) return false;
+      }
+    }
     return true;
   }
 
   function isSafeMediaUrl(url) {
-    if (typeof url !== "string") return false;
-    if (/[\x00-\x1f\x7f]/.test(url)) return false;
-    const t = url.trim();
-    if (!t) return false;
-    const norm = t.replace(/\\/g, "/");
-    if (norm.startsWith("//")) return false;
-    if (t.startsWith("/") && !t.startsWith("/\\")) return true;
-    const m = /^([a-zA-Z][a-zA-Z0-9+.-]*):(.*)$/.exec(t);
+    if (typeof url !== "string" || !url) return false;
+    if (UNSAFE_URL_CHAR_RE.test(url)) return false;
+    if (url.startsWith("//")) return false;
+    if (url.startsWith("/")) return true;
+    const m = /^([a-zA-Z][a-zA-Z0-9+.-]*):(.*)$/.exec(url);
     if (!m) return false;
     const scheme = m[1].toLowerCase();
-    if (scheme === "http" || scheme === "https") return hasValidAuthority(m[2]);
+    const rest = m[2];
+    if (scheme === "http" || scheme === "https") return hasValidAuthority(rest);
     if (scheme === "data") {
-      return /^data:(?:image\/(?:png|jpeg|jpg|gif|webp|avif|bmp)|(?:audio|video)\/[a-z0-9.+-]+)[;,]/i.test(t);
+      const commaIdx = rest.indexOf(",");
+      if (commaIdx === -1) return false;
+      const hashIdx = rest.indexOf("#");
+      if (hashIdx !== -1 && hashIdx < commaIdx) return false;
+      const header = rest.slice(0, commaIdx);
+      const semiIdx = header.indexOf(";");
+      const mediaType = (semiIdx === -1 ? header : header.slice(0, semiIdx)).toLowerCase();
+      if (mediaType === "image/svg+xml") return false;
+      return /^(?:image|audio|video)\/[!$%&'*+\-.^_`|~0-9a-z]+$/.test(mediaType);
     }
     return false;
   }
 
   function isSafeOpenUrl(url) {
-    if (typeof url !== "string") return false;
-    if (/[\x00-\x1f\x7f]/.test(url)) return false;
-    const t = url.trim();
-    const norm = t.replace(/\\/g, "/");
-    if (norm.startsWith("//")) return false;
-    const m = /^([a-zA-Z][a-zA-Z0-9+.-]*):(.*)$/.exec(t);
+    if (typeof url !== "string" || !url) return false;
+    if (UNSAFE_URL_CHAR_RE.test(url)) return false;
+    if (url.startsWith("//")) return false;
+    const m = /^([a-zA-Z][a-zA-Z0-9+.-]*):(.*)$/.exec(url);
     if (!m) return false;
     const scheme = m[1].toLowerCase();
-    if (scheme === "http" || scheme === "https") return hasValidAuthority(m[2]);
-    if (scheme === "mailto") return m[2].trim().length > 0 && m[2].includes("@");
+    const rest = m[2];
+    if (scheme === "http" || scheme === "https") return hasValidAuthority(rest);
+    if (scheme === "mailto") return rest.length > 0 && rest.includes("@");
+    if (scheme === "tel") return rest.length > 0;
     return false;
   }
 
