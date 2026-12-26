@@ -6,6 +6,8 @@
 [![a2ui spec](https://img.shields.io/badge/a2ui%20spec-vendored-000000?style=flat-square&labelColor=000000&color=ff0000)](vendor/a2ui-spec/manifest.json)
 [![license](https://img.shields.io/github/license/avalonreset/legends-a2ui?label=license&style=flat-square&labelColor=000000&color=666666)](LICENSE)
 
+[![CTO Legends Module](https://img.shields.io/badge/cto--legends-module%20spec%20%26%20handoff-ff0000?style=flat-square&labelColor=000000)](https://cto-legends.com/modules/legends-a2ui) **Live module spec & agent handoff:** [cto-legends.com/modules/legends-a2ui](https://cto-legends.com/modules/legends-a2ui) | **Free AI readiness grader:** [cto-legends.com/grade](https://cto-legends.com/grade)
+
 **Offline-first A2UI validation, normalization, composition, JSON-to-surface projection, zero-daemon static HTML previewing, and Precision Noir host renderer scaffolding for coding agents, built strictly on the Python standard library with zero third-party pip dependencies.**
 
 ![Agent Handoff](assets/cards/r1/slot-1-agent-handoff.svg)
